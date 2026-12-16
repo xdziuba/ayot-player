@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=960">
+<title>Ayot Player</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<video id="video" autoplay></video>
+<div id="loading" class="loading" hidden>Ładowanie kanału…</div>
+<div id="status" class="status" hidden></div>
+<div id="banner" class="banner" hidden></div>
+<div id="panel" class="panel" hidden></div>
+<div id="schedule" class="schedule" hidden></div>
+<div id="rail" class="rail" hidden></div>
+<div id="options" class="options" hidden></div>
+<div id="menu" class="menu" hidden></div>
+<div id="digits" class="digits" hidden></div>
+<div id="login" class="login-screen" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="js/webview-check.js"></script>
+<script src="vendor/shaka-player.compiled.js"></script>
+<script src="vendor/nacl.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

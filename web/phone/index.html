@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ayot Player — logowanie</title>
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<main>
+  <h1>Ayot Player</h1>
+  <p class="lead">Zaloguj telewizor kontem eBOA</p>
+  <form autocomplete="on" hidden>
+    <label for="user">Login (e-mail)</label>
+    <input id="user" name="username" autocomplete="username" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254">
+    <label for="pass">Hasło</label>
+    <input id="pass" name="password" type="password" autocomplete="current-password" maxlength="256">
+    <button type="submit">Zaloguj telewizor</button>
+  </form>
+  <p class="message" role="status" aria-live="polite"></p>
+</main>
+<script src="nacl.js"></script>
+<script type="module" src="phone.js"></script>
+</body>
+</html>

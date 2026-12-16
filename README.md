@@ -1,0 +1,72 @@
+<p align="center"><img src="android/icon/legacy.svg" width="112" alt=""></p>
+
+# Ayot Player
+
+Nieoficjalny odtwarzacz TOYA GO dla Android TV, niezwiązany z dostawcą usługi.
+
+Telewizja na żywo z programem, obsługiwana zwykłym pilotem. Do oglądania potrzebne jest własne konto u dostawcy z wykupionym pakietem telewizji: aplikacja pokazuje tylko kanały z Twojego pakietu.
+
+## Co potrafi
+
+- Kanały na żywo z Twojego pakietu, z kategoriami i listą ulubionych.
+- Program telewizyjny: co leci teraz i co dalej, z opisem, oraz program kanału na cały dzień.
+- Przełączanie kanałów strzałkami, numerem z pilota i przyciskiem „poprzedni kanał”.
+- Wybór ścieżki dźwiękowej i napisów, jeśli kanał je ma.
+- Jakość obrazu: automatyczna, najwyższa albo oszczędna.
+- Logowanie telefonem przez kod QR (bez wpisywania hasła pilotem) i wybór profilu.
+- Aktualizacje prosto z aplikacji.
+
+## Wymagania
+
+- Telewizor lub przystawka z Android TV / Google TV, Android 7.0 lub nowszy.
+- Aktualny Android System WebView (wersja 89 lub nowsza). Jeśli jest starszy, aplikacja powie, co zaktualizować.
+- Niektóre kanały dostawca udostępnia tylko w swojej sieci domowej. Poza nią aplikacja pokaże przy nich komunikat (można je też ukryć w Ustawieniach).
+- Fire TV powinno działać, ale nie było sprawdzane.
+
+## Instalacja
+
+1. Na telewizorze zainstaluj ze Sklepu Google Play aplikację do pobierania plików, np. **Downloader**.
+2. Otwórz w niej stronę wydań: `https://github.com/xdziuba/ayot-player/releases/latest` i pobierz plik `ayot-player-….apk`.
+3. Gdy Android zapyta, zezwól tej aplikacji na instalowanie aplikacji z nieznanych źródeł, a potem potwierdź instalację.
+
+Ayot Player pojawi się na ekranie głównym telewizora.
+
+## Pierwsze uruchomienie
+
+Na ekranie logowania jest kod QR. Zeskanuj go telefonem podłączonym do tej samej sieci Wi-Fi co telewizor i zaloguj się na telefonie. Możesz też wpisać e-mail i hasło pilotem. Jeśli konto ma kilka profili, wybierz swój.
+
+## Sterowanie pilotem
+
+| Przycisk | Co robi |
+|---|---|
+| ▲ / ▼ | poprzedni / następny kanał |
+| OK | lista kanałów; na liście: przełącz na kanał |
+| przytrzymanie OK na liście | dodaj do ulubionych / usuń z ulubionych |
+| ► na liście | program wybranego kanału |
+| ◄ na liście | kategorie, ulubione i Ustawienia |
+| ◄ / ► albo INFO | co leci teraz i co dalej |
+| cyfry | numer kanału (OK przełącza od razu) |
+| MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione |
+| GUIDE | lista kanałów |
+| Wstecz dwa razy | wyjście z aplikacji |
+
+## Aktualizacje
+
+Aplikacja sama sprawdza, czy jest nowa wersja, i pokazuje listę zmian z przyciskiem „Zainstaluj”. Możesz też sprawdzić ręcznie: Ustawienia → Sprawdź aktualizacje. Za pierwszym razem Android zapyta o zgodę na instalowanie aplikacji z Ayot Player.
+
+## Prywatność
+
+- E-mail i hasło trafiają tylko do dostawcy usługi. Przy logowaniu telefonem idą z telefonu do telewizora zaszyfrowane, w Twojej sieci domowej.
+- Aplikacja łączy się wyłącznie z serwerami dostawcy i z GitHubem (sprawdzanie aktualizacji).
+- Bez reklam i bez zbierania danych o oglądaniu.
+- Aplikacja nie nagrywa i nie pobiera programów oraz nie omija ograniczeń dostawcy.
+
+## Problemy i pomysły
+
+Zgłaszaj je w zakładce [Issues](https://github.com/xdziuba/ayot-player/issues). Dołącz to, co pokazuje Ustawienia → Informacje (wersja aplikacji, urządzenie, ostatni błąd). Nie podawaj e-maila ani hasła.
+
+## Licencja
+
+[MIT](LICENSE). Aplikacja korzysta z bibliotek: Shaka Player (Apache-2.0), tweetnacl (Unlicense), qrcode-generator (MIT).
+
+Chcesz pomóc w kodzie? Zobacz [docs/development.md](docs/development.md).

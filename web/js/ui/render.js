@@ -1,0 +1,82 @@
+// Draws every element of the page from the navigation state and the data main.js holds; keeps no state of its own.
+import { nowNext } from '../epg.js';
+import { railItems, FILTER_FAV } from '../filters.js';
+import { optionsRows, settingsRows } from '../nav/menus.js';
+import { bannerHtml } from './banner.js';
+import { panelHtml, EMPTY_FAVORITES } from './channelPanel.js';
+import { scheduleHtml } from './schedule.js';
+import { railHtml } from './rail.js';
+import { optionsHtml } from './options.js';
+import { settingsHtml, settingValues } from './settings.js';
+import { aboutHtml, logoutHtml, profilesHtml } from './menus.js';
+import { digitsHtml } from './digits.js';
+import { updateHtml } from './update.js';
+
+const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
+const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update']);
+
+// Shows or hides `node`; its HTML is built only when it shows.
+function draw(node, visible, html) {
+  node.hidden = !visible;
+  if (visible) node.innerHTML = html();
+}
+
+export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about }) {
+  const watch = s.screen === 'watch';
+  const favorites = new Set(s.favorites);
+  const nameOf = (id) => (byId.get(id) ? byId.get(id).name : '');
+  els.login.hidden = s.screen !== 'login';
+
+  const shownId = s.pendingId ?? s.currentId;
+  const shown = byId.get(shownId);
+  draw(els.banner, watch && s.banner && !s.overlay && Boolean(shown), () => {
+    const { now, next } = nowNext(epg.get(shown.id), nowMs);
+    return bannerHtml({ channel: shown, now, next, nowMs, withDescription: s.details, favorite: favorites.has(shown.id) });
+  });
+
+  const statusOn = Boolean(failure) && watch && !s.overlay && failure.id === shownId;
+  els.status.hidden = !statusOn;
+  if (statusOn) els.status.textContent = failure.message;
+
+  const items = railItems(s.catalog, s);
+  const onRail = s.overlay === 'rail';
+  els.panel.classList.toggle('with-rail', onRail);
+  draw(els.panel, watch && PANEL_VIEWS.has(s.overlay), () => panelHtml({
+    channels: s.channelIds.map((id) => byId.get(id)).filter(Boolean),
+    cursorId: onRail ? null : s.cursorId,
+    currentId: s.currentId,
+    epg,
+    nowMs,
+    favorites,
+    title: (items.find((i) => i.key === s.activeFilter) || items[0]).label,
+    emptyText: s.activeFilter === FILTER_FAV ? EMPTY_FAVORITES : '',
+  }));
+  draw(els.schedule, watch && s.overlay === 'schedule',
+    () => scheduleHtml({ channel: byId.get(s.cursorId), items: scheduleItems, index: s.scheduleIndex }));
+  draw(els.rail, watch && onRail, () => railHtml({ items, index: s.railIndex, committed: s.railFrom }));
+  draw(els.options, watch && s.overlay === 'options', () => optionsHtml({
+    rows: optionsRows(s),
+    index: s.menuIndex,
+    previousName: nameOf(s.previousId),
+    audio: s.audio.current,
+    subtitles: s.subtitles.current,
+    favorite: favorites.has(s.currentId),
+  }));
+  draw(els.menu, watch && MENU_VIEWS.has(s.overlay), () => menuHtml(s, about, nameOf));
+  draw(els.digits, watch && Boolean(s.digits), () => digitsHtml(s.digits));
+}
+
+function menuHtml(s, about, nameOf) {
+  switch (s.overlay) {
+    case 'settings':
+      return settingsHtml({ rows: settingsRows(s), index: s.menuIndex, values: settingValues(s, nameOf) });
+    case 'about':
+      return aboutHtml(about);
+    case 'logout':
+      return logoutHtml();
+    case 'update':
+      return updateHtml(s.update);
+    default:
+      return profilesHtml({ profiles: s.profiles, index: s.menuIndex, currentId: s.profileId });
+  }
+}

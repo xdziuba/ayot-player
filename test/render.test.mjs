@@ -1,0 +1,161 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initialState, reduce } from '../web/js/nav.js';
+import { renderView } from '../web/js/ui/render.js';
+import { railHtml } from '../web/js/ui/rail.js';
+import { digitsHtml } from '../web/js/ui/digits.js';
+import { optionsHtml } from '../web/js/ui/options.js';
+import { settingValues, settingsHtml, QUALITY_LABELS, KID_LOCK_TEXT } from '../web/js/ui/settings.js';
+import { aboutHtml, logoutHtml, profilesHtml, LOGOUT_QUESTION } from '../web/js/ui/menus.js';
+import { EMPTY_FAVORITES } from '../web/js/ui/channelPanel.js';
+
+const NAMES = ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'menu', 'digits'];
+function fakeEl() {
+  const classes = new Set();
+  return { hidden: true, innerHTML: '', textContent: '', classes, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
+}
+const channels = [
+  { id: 'a', lcn: 1, name: 'Alfa', icon: '', homeOnly: false, categories: [{ id: '13', name: 'Sport', pos: 7 }] },
+  { id: 'b', lcn: 2, name: 'Beta', icon: '', homeOnly: true, categories: [] },
+];
+const byId = new Map(channels.map((c) => [c.id, c]));
+const key = (k) => ({ type: 'key', key: k });
+// The real reducer makes the states, so the views see what the app produces. Rail: Wszystkie, Ulubione, Sport, Ustawienia.
+function stateAfter(...events) {
+  let s = initialState();
+  for (const e of [{ type: 'loggedIn' }, { type: 'channels', channels }, { type: 'start', id: 'a' }, ...events]) s = reduce(s, e).state;
+  return s;
+}
+const toSettings = [key('ok'), key('left'), key('down'), key('down'), key('down'), key('ok')];
+function draw(state, extra = {}) {
+  const els = Object.fromEntries(NAMES.map((n) => [n, fakeEl()]));
+  renderView(els, { state, byId, epg: new Map(), nowMs: 0, failure: null, scheduleItems: null, about: null, ...extra });
+  return els;
+}
+const shown = (els) => NAMES.filter((n) => !els[n].hidden);
+
+test('the login screen hides everything else', () => {
+  assert.deepEqual(shown(draw(initialState())), ['login']);
+});
+
+test('after a start only the banner shows', () => {
+  const els = draw(stateAfter());
+  assert.deepEqual(shown(els), ['banner']);
+  assert.match(els.banner.innerHTML, /Alfa/);
+});
+
+test('the status shows only over the channel that failed', () => {
+  const els = draw(stateAfter(), { failure: { id: 'a', message: 'Nie udało się włączyć kanału' } });
+  assert.equal(els.status.hidden, false);
+  assert.equal(els.status.textContent, 'Nie udało się włączyć kanału');
+  assert.equal(draw(stateAfter(), { failure: { id: 'b', message: 'x' } }).status.hidden, true);
+});
+
+test('the channel list marks favourites and has no rail', () => {
+  const els = draw(stateAfter({ type: 'favorites', ids: ['b'] }, key('ok')));
+  assert.deepEqual(shown(els), ['panel']);
+  assert.ok(!els.panel.classes.has('with-rail'));
+  assert.match(els.panel.innerHTML, /<div class="p-title">Wszystkie<\/div>/);
+  assert.match(els.panel.innerHTML, /r-fav/);
+  assert.match(els.panel.innerHTML, /r-home/);
+});
+
+test('the rail shows beside the list with the filters, the categories and Ustawienia', () => {
+  const els = draw(stateAfter(key('ok'), key('left')));
+  assert.deepEqual(shown(els), ['panel', 'rail']);
+  assert.ok(els.panel.classes.has('with-rail'));
+  assert.match(els.rail.innerHTML, /Wszystkie[\s\S]*Ulubione[\s\S]*Sport[\s\S]*Ustawienia/);
+});
+
+test('an empty favourites preview tells how to add one', () => {
+  const els = draw(stateAfter(key('ok'), key('left'), key('down')));
+  assert.match(els.panel.innerHTML, /<div class="p-title">Ulubione<\/div>/);
+  assert.ok(els.panel.innerHTML.includes(EMPTY_FAVORITES));
+});
+
+test('the options window lists the previous channel, the audio track and the favourite action', () => {
+  const s = stateAfter(key('up'), { type: 'timer', name: 'zap' }, { type: 'audioTracks', langs: ['pl', 'en'], current: 'en' }, key('okLong'));
+  const els = draw(s);
+  assert.deepEqual(shown(els), ['options']);
+  assert.match(els.options.innerHTML, /Poprzedni kanał: Alfa/);
+  assert.match(els.options.innerHTML, /Dźwięk: angielski/);
+  assert.match(els.options.innerHTML, /Dodaj do ulubionych/);
+  assert.match(optionsHtml({ rows: ['favorite'], index: 0, previousName: '', audio: '', favorite: true }), /Usuń z ulubionych/);
+});
+
+test('the settings show every row with its value; a kid profile says how to change it', () => {
+  const profiles = [{ id: '5', name: 'Jan', isKid: false }, { id: '7', name: 'Dzieci', isKid: true }];
+  const s = stateAfter({ type: 'profiles', profiles, currentId: '5' }, ...toSettings);
+  const els = draw(s);
+  assert.deepEqual(shown(els), ['menu']);
+  for (const text of ['Ustawienia', 'Profil', 'Jan', 'Jakość obrazu', 'Automatyczna', 'Kanał startowy', 'Ostatni oglądany',
+    'Kanały tylko w sieci operatora', 'Pokazuj', 'Informacje', 'Wyloguj']) assert.ok(els.menu.innerHTML.includes(text), text);
+  assert.ok(!els.menu.innerHTML.includes('Uruchamiaj po włączeniu'));
+  assert.ok(draw({ ...s, profileId: '7' }).menu.innerHTML.includes(KID_LOCK_TEXT));
+  assert.equal(KID_LOCK_TEXT, 'Zmiana profilu: wyloguj się i zaloguj ponownie');
+});
+
+test('settingValues names the start channel and marks the playing one', () => {
+  const nameOf = (id) => ({ a: 'Alfa', b: 'Beta' })[id] || '';
+  const s = { ...initialState(), currentId: 'a', startChannel: 'a' };
+  assert.equal(settingValues(s, nameOf).start, 'Alfa (obecny)');
+  assert.equal(settingValues({ ...s, startChannel: 'b' }, nameOf).start, 'Beta');
+  assert.equal(settingValues({ ...s, startChannel: 'zz' }, nameOf).start, 'Ostatni oglądany');
+  assert.equal(settingValues({ ...s, startChannel: 'last' }, nameOf).start, 'Ostatni oglądany');
+  assert.deepEqual(QUALITY_LABELS, { auto: 'Automatyczna', max: 'Najwyższa', saver: 'Oszczędna' });
+  assert.equal(settingValues({ ...s, quality: 'saver' }, nameOf).quality, 'Oszczędna');
+  assert.equal(settingValues({ ...s, hideHomeOnly: true }, nameOf).homeOnly, 'Ukryj');
+  assert.equal(settingValues({ ...s, autostart: { supported: true, on: true } }, nameOf).autostart, 'Tak');
+  assert.equal(settingValues(s, nameOf).autostart, 'Nie');
+});
+
+test('the menu element also shows Informacje, the logout question and the profile picker', () => {
+  const s = stateAfter(...toSettings);
+  assert.match(draw({ ...s, overlay: 'about' }).menu.innerHTML, /Ładowanie…/);
+  assert.match(draw({ ...s, overlay: 'about' }, { about: [['Android', '10']] }).menu.innerHTML, /Android[\s\S]*10/);
+  assert.ok(draw({ ...s, overlay: 'logout' }).menu.innerHTML.includes(LOGOUT_QUESTION));
+  const picker = draw({ ...s, overlay: 'profiles', profiles: [{ id: '5', name: 'Jan' }, { id: '7', name: 'Ola', isKid: true }] });
+  assert.match(picker.menu.innerHTML, /Wybierz profil/);
+});
+
+test('aboutHtml, logoutHtml and profilesHtml', () => {
+  assert.match(aboutHtml([['Ostatni błąd', '<b>']]), /&lt;b&gt;/);
+  assert.equal(LOGOUT_QUESTION, 'Wylogować? OK — tak, Wstecz — nie');
+  assert.ok(logoutHtml().includes(LOGOUT_QUESTION));
+  const html = profilesHtml({ profiles: [{ id: '5', name: 'jan', isKid: false }, { id: '7', name: 'Ola', isKid: true }], index: 1, currentId: '5' });
+  assert.match(html, /<div class="t-letter">J<\/div>/);
+  assert.match(html, /class="tile is-current"/);
+  assert.match(html, /class="tile is-cursor">[\s\S]*<div class="t-kid">dziecięcy<\/div>/);
+});
+
+test('railHtml separates the groups and marks the cursor and the chosen filter', () => {
+  const items = [{ key: 'all', label: 'Wszystkie' }, { key: 'fav', label: 'Ulubione' }, { key: 'cat:13', label: 'Sport' }, { key: 'settings', label: 'Ustawienia' }];
+  const html = railHtml({ items, index: 1, committed: 'all' });
+  assert.equal(html.split('<div class="rail-sep"></div>').length - 1, 2);
+  assert.match(html, /<div class="rail-item is-active">Wszystkie<\/div>/);
+  assert.match(html, /<div class="rail-item is-cursor">Ulubione<\/div>/);
+  assert.equal(railHtml({ items: [items[0], items[1], items[3]], index: 0, committed: 'all' }).split('rail-sep').length - 1, 1);
+});
+
+test('digits show in the corner as they are typed', () => {
+  assert.equal(digitsHtml('42'), '4 2 _');
+  assert.equal(digitsHtml('1234'), '1 2 3 4');
+  const els = draw(stateAfter(key('4'), key('2')));
+  assert.equal(els.digits.hidden, false);
+  assert.equal(els.digits.innerHTML, '4 2 _');
+});
+
+test('every view that shows API text escapes it', () => {
+  const evil = '<img onerror=x>';
+  const bad = [{ id: 'a', lcn: 1, name: evil, icon: '', homeOnly: false, categories: [] }];
+  const panel = draw(stateAfter(key('ok')), { byId: new Map(bad.map((c) => [c.id, c])) }).panel.innerHTML;
+  const profiles = profilesHtml({ profiles: [{ id: '5', name: evil }], index: 0, currentId: '5' });
+  const options = optionsHtml({ rows: ['previous'], index: 0, previousName: evil, audio: '', favorite: false });
+  const s = { ...initialState(), currentId: 'a', startChannel: 'a' };
+  const values = settingValues(s, () => evil);
+  const settings = settingsHtml({ rows: ['start'], index: 0, values });
+  for (const html of [panel, profiles, options, settings]) {
+    assert.ok(!html.includes('<img'), html);
+    assert.ok(html.includes('&lt;img'), html);
+  }
+});

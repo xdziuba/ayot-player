@@ -1,0 +1,15 @@
+/* The phone login page: one column, large touch targets, the app's amber accent. No inline styles (CSP). */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0d1018; color: #f2f2f2; font: 17px/1.45 system-ui, -apple-system, Roboto, "Noto Sans", sans-serif; }
+main { width: 100%; max-width: 420px; padding: 24px 20px; }
+h1 { margin: 0 0 4px; font-size: 26px; }
+.lead { margin: 0 0 20px; color: #b8bfcc; }
+label { display: block; margin: 14px 0 6px; font-size: 15px; color: #b8bfcc; }
+input, button { display: block; width: 100%; padding: 13px 14px; font: inherit; border-radius: 8px; }
+input { color: #fff; background: #161b27; border: 2px solid #3a4560; }
+input:focus { outline: none; border-color: #ffb020; }
+button { margin-top: 22px; font-weight: 600; color: #14161c; background: #ffb020; border: 0; }
+button:disabled { opacity: .6; }
+.message { min-height: 1.5em; margin: 18px 0 0; color: #ffcf70; }
