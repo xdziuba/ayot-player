@@ -60,9 +60,9 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .b-keys { margin-top: 10px; }
 
 /* Left: the menu strip/rail, the channel list, the day's programme */
-.rail { position: fixed; left: 0; top: 0; bottom: 0; box-sizing: border-box; width: var(--rail); padding: 18px 10px; background: var(--panel-solid); border-right: 1px solid var(--line); }
+.rail { position: fixed; left: 0; top: 0; bottom: 0; box-sizing: border-box; width: var(--rail); padding: 14px 10px; background: var(--panel-solid); border-right: 1px solid var(--line); }
 .rail.is-collapsed { width: var(--strip); padding: 58px 10px 0; background: var(--panel); }
-.rail-item { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: var(--radius); font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; }
+.rail-item { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 12px; border-radius: var(--radius); font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; }
 .rail-item > .i { font-size: 20px; color: var(--text-2); }
 .rail-item.is-active, .rail-item.is-active > .i { color: var(--accent); }
 .rail-item.is-cursor, .rail-item.is-cursor > .i { background: var(--accent); color: var(--on-accent); }
@@ -70,7 +70,7 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .ri-label { overflow: hidden; text-overflow: ellipsis; }
 .rail.is-collapsed .rail-item { justify-content: center; width: 44px; height: 44px; padding: 0; margin-bottom: 4px; }
 .rail.is-collapsed .rail-item.is-active { background: var(--surface); }
-.rail-sep { height: 1px; margin: 8px 12px; background: var(--line); }
+.rail-sep { height: 1px; margin: 6px 12px; background: var(--line); }
 .rail.is-collapsed .rail-sep { margin: 6px 4px 10px; }
 
 .panel { position: fixed; left: var(--strip); top: 0; bottom: 0; box-sizing: border-box; width: var(--list); padding: 18px 12px 0; background: var(--panel); }
