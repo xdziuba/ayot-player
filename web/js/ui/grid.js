@@ -13,7 +13,7 @@ function hint(p, nowMs) {
 }
 
 // view: gridView(); byId: channel id -> channel; nowMs: the clock.
-export function gridHtml({ view, byId, nowMs }) {
+export function gridHtml({ view, byId, nowMs, loading = false }) {
   const pct = (x) => `${(x * 100).toFixed(3)}%`;
   const day = new Date(view.slots[0]);
   const today = new Date(nowMs).toDateString() === day.toDateString();
@@ -26,7 +26,7 @@ export function gridHtml({ view, byId, nowMs }) {
     const c = byId.get(r.id);
     const name = c ? `<span class="g-lcn">${c.lcn}</span>${logo(c)}<span class="g-name">${esc(c.name)}</span>` : '';
     const cells = r.empty
-      ? `<span class="g-cell g-none${r.cursor ? ' is-cursor' : ''}" style="left:0;width:100%">Brak informacji o programie</span>`
+      ? `<span class="g-cell g-none${r.cursor ? ' is-cursor' : ''}" style="left:0;width:100%">${loading ? 'Wczytywanie programu…' : 'Brak informacji o programie'}</span>`
       : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}${x.past ? ' is-past' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${x.archive ? '↺ ' : ''}${esc(x.programme.title)}</span>`).join('');
     return `<div class="g-row${r.cursor ? ' is-row' : ''}"><span class="g-names">${name}</span><span class="g-track">${cells}${nowLine}</span></div>`;
   }).join('');

@@ -25,7 +25,7 @@ function draw(node, visible, html) {
   if (visible) node.innerHTML = html();
 }
 
-export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null, archiveClock = null, radioById = new Map() }) {
+export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null, archiveClock = null, radioById = new Map(), gridLoading = false }) {
   const watch = s.screen === 'watch';
   const favorites = new Set(s.favorites);
   const nameOf = (id) => (byId.get(id) ? byId.get(id).name : '');
@@ -70,7 +70,7 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
     favorite: favorites.has(s.currentId),
   }));
   draw(els.grid, watch && s.overlay === 'grid' && Boolean(grid),
-    () => gridHtml({ view: gridView(grid, { channelIds: s.channelIds, epg, nowMs }), byId, nowMs }));
+    () => gridHtml({ view: gridView(grid, { channelIds: s.channelIds, epg, nowMs }), byId, nowMs, loading: gridLoading }));
   draw(els.menu, watch && MENU_VIEWS.has(s.overlay), () => menuHtml(s, about, nameOf));
   draw(els.digits, watch && Boolean(s.digits), () => digitsHtml(s.digits));
 }

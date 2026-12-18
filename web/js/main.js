@@ -175,6 +175,7 @@ const radioAudio = new Audio();
 let radioById = new Map(); // station id → { id, title, group, logo, uri }
 let radioFetch = null;
 const pastDays = new Map();
+const pastLoading = new Set(); // days whose programme is on its way
 const shell = window.TvShell && window.TvShell.homeChannels ? window.TvShell : null; // the launcher's home screen
 let homeSent = null; // the favourites row as last sent
 let watchedArchive = null; // { archive, pos, duration } of the archived programme playing, for "watch next"
@@ -528,6 +529,7 @@ function dropSession() {
   channelsFetch = null;
   dayFetch = null;
   pastDays.clear();
+  pastLoading.clear();
   archiveResume = null;
   radioFetch = null;
   stopRadio();
@@ -798,20 +800,22 @@ function loadPastDay(fromMs) {
   const dayS = Math.floor(d.getTime() / 1000);
   if (dayS >= midnightS() || pastDays.has(dayS)) return;
   const mine = session;
-  const request = api.epg('all', dayS, 24 * HOUR_S).then((rows) => {
+  const request = api.epg('all', dayS, 24 * HOUR_S).finally(() => pastLoading.delete(dayS)).then((rows) => {
     if (mine !== session) return;
     mergeEpg(epg, parseEpg(playableRows(rows)));
     render();
   }, (err) => {
     if (pastDays.get(dayS) === request) pastDays.delete(dayS); // the next move there tries again
     if (err instanceof AuthError) onAuthLost();
+    else render();
   });
   pastDays.set(dayS, request);
+  pastLoading.add(dayS);
 }
 
 function render() {
   const archiveClock = state.archive ? player.position() : null;
-  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock, radioById });
+  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock, radioById, gridLoading: pastLoading.size > 0 });
   syncHome();
   syncWatchNext();
 }

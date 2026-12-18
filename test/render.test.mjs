@@ -171,6 +171,7 @@ test('the grid draws the channels, the programmes, the cursor and the chosen pro
   assert.match(els.grid.innerHTML, /Przewodnik · dziś/);
   assert.match(els.grid.innerHTML, /class="g-cell is-cursor is-live"[^>]*>&lt;Wiadomości&gt;</);
   assert.match(els.grid.innerHTML, /Brak informacji o programie/, 'a channel without programmes');
+  assert.match(draw(s, { grid, epg, nowMs: t, gridLoading: true }).grid.innerHTML, /Wczytywanie programu…/, 'while a past day loads');
   assert.match(els.grid.innerHTML, /<div class="g-desc">Dziś &amp; jutro<\/div>/);
   assert.equal(draw(stateAfter(), { grid, epg, nowMs: t }).grid.hidden, true);
 });

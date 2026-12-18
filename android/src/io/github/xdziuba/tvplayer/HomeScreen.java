@@ -108,6 +108,7 @@ final class HomeScreen {
                     launchUri(context, new JSONObject().put("channel", item.optString("id")).toString()));
             cr.insert(TvContract.PreviewPrograms.CONTENT_URI, v);
         }
+        Log.i(TAG, "row " + row + ": " + items.length() + " tiles");
     }
 
     private static long findRow(ContentResolver cr) {
@@ -165,7 +166,10 @@ final class HomeScreen {
                 c.close();
             }
         }
-        if (item == null) return;
+        if (item == null) {
+            Log.i(TAG, "watch next: cleared");
+            return;
+        }
         JSONObject launch = new JSONObject().put("archive", item);
         ContentValues v = new ContentValues();
         v.put(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE, TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE);
@@ -179,6 +183,6 @@ final class HomeScreen {
         v.put(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, System.currentTimeMillis());
         v.put(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, item.optString("id"));
         v.put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI, launchUri(context, launch.toString()));
-        cr.insert(TvContract.WatchNextPrograms.CONTENT_URI, v);
+        Log.i(TAG, "watch next: " + cr.insert(TvContract.WatchNextPrograms.CONTENT_URI, v));
     }
 }
