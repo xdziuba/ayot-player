@@ -1,6 +1,6 @@
 // Keys of the channel panel: the list, the day schedule and the rail of filters.
-import { stepIn, railItems, RAIL_SETTINGS } from '../filters.js';
-import { timer, clamp, switchTo, closePanel, recomputeLists, PANEL_IDLE_MS } from './common.js';
+import { stepIn, railItems, RAIL_SETTINGS, RAIL_GUIDE } from '../filters.js';
+import { timer, clamp, switchTo, closePanel, recomputeLists, openGrid, PANEL_IDLE_MS } from './common.js';
 
 export function onChannelsKey(s, key, fx) {
   fx.push(timer('panel', PANEL_IDLE_MS));
@@ -76,13 +76,19 @@ export function onRailKey(s, key, fx) {
     case 'down': {
       s.railIndex = clamp(s.railIndex + (key === 'down' ? 1 : -1), 0, items.length - 1);
       const next = items[s.railIndex];
-      // A preview: the list shows the filter at once; Ustawienia shows the list as it was.
-      const toSettings = next.key === RAIL_SETTINGS;
+      // A preview: the list shows the filter at once; Przewodnik and Ustawienia show the list as it was.
+      const toSettings = next.key === RAIL_SETTINGS || next.key === RAIL_GUIDE;
       s.filter = toSettings ? s.railFrom : next.key;
       recomputeLists(s, !toSettings);
       break;
     }
     case 'ok':
+      if (item.key === RAIL_GUIDE) {
+        s.filter = s.railFrom;
+        recomputeLists(s);
+        openGrid(s, fx);
+        break;
+      }
       if (item.key === RAIL_SETTINGS) {
         s.filter = s.railFrom;
         s.overlay = 'settings';

@@ -10,6 +10,13 @@ export const PANEL_OVERLAYS = new Set(['channels', 'schedule', 'rail', 'options'
 export const NO_AUDIO = Object.freeze({ langs: [], current: '' });
 
 export const timer = (name, ms) => ({ type: 'timer', name, ms });
+
+// Przewodnik: main.js keeps the grid itself (it needs the EPG); navigation only routes keys to it.
+export function openGrid(s, fx) {
+  s.overlay = 'grid';
+  s.banner = false;
+  fx.push({ type: 'openGrid' });
+}
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function showBanner(s, fx, details) {

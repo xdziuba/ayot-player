@@ -96,3 +96,26 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .u-bar { margin: 6px 22px 0; }
 .b-clock { margin-left: auto; padding-left: 16px; font-size: 18px; font-weight: 500; color: #d8dde6; }
 .p-clock { letter-spacing: 0; color: #d8dde6; }
+
+.grid { position: fixed; inset: 0; padding: 18px 24px 0; background: rgba(10, 12, 18, .95); }
+.g-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 18px; font-weight: 600; }
+.g-clock { font-weight: 500; color: #d8dde6; }
+.g-ruler, .g-row { display: flex; }
+.g-ruler { height: 22px; font-size: 13px; color: #9aa3b2; }
+.g-names { flex: 0 0 190px; display: flex; align-items: center; gap: 8px; overflow: hidden; padding-right: 10px; }
+.g-track { position: relative; flex: 1; }
+.g-slot { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid #3a4560; }
+.g-row { height: 46px; border-top: 1px solid #1f2533; }
+.g-row.is-row .g-names { color: #fff; }
+.g-lcn { width: 26px; text-align: right; font-size: 13px; color: #9aa3b2; }
+.g-row .logo { width: 34px; height: 22px; object-fit: contain; }
+.g-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-cell { position: absolute; top: 4px; bottom: 4px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #161b27; border-left: 2px solid #0a0c12; color: #c9cfda; }
+.g-cell.is-live { background: #1d2434; color: #fff; }
+.g-cell.is-cursor { background: #ffb020; color: #14161c; font-weight: 600; }
+.g-none { color: #6b7385; }
+.g-now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ff4d4d; }
+.g-foot { padding: 12px 0 0 190px; min-height: 70px; }
+.g-sel { font-size: 17px; font-weight: 600; }
+.g-time { color: #ffb020; }
+.g-desc { margin-top: 4px; font-size: 14px; color: #c9cfda; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

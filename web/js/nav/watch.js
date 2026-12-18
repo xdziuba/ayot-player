@@ -1,6 +1,6 @@
 // Keys and timers of the watch screen: zapping, programme details, channel numbers, the previous channel.
 import { stepIn, idByNumber } from '../filters.js';
-import { timer, showBanner, commitZap, switchTo, openChannels, goPrevious } from './common.js';
+import { timer, showBanner, commitZap, switchTo, openChannels, goPrevious, openGrid } from './common.js';
 import { openOptions } from './menus.js';
 
 export const ZAP_DELAY_MS = 600;
@@ -36,8 +36,11 @@ export function onWatchKey(s, key, fx) {
       showBanner(s, fx, true);
       break;
     case 'ok':
-    case 'guide':
       openChannels(s, fx);
+      break;
+    case 'guide':
+      commitZap(s, fx);
+      openGrid(s, fx);
       break;
     case 'last':
       goPrevious(s, fx);

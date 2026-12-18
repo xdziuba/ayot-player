@@ -1,7 +1,7 @@
 // Screen/overlay state machine. Pure: returns the next state plus effects for main.js to run.
 // Key handling per view: nav/watch.js (watch screen), nav/panel.js (list, schedule, rail), nav/menus.js (the rest).
 import { catalogEntry, FILTER_ALL } from './filters.js';
-import { clamp, showBanner, recomputeLists, armExit, closePanel, PANEL_OVERLAYS, NO_AUDIO } from './nav/common.js';
+import { clamp, showBanner, recomputeLists, armExit, closePanel, setCurrent, PANEL_OVERLAYS, NO_AUDIO } from './nav/common.js';
 import { onWatchKey, onWatchTimer } from './nav/watch.js';
 import { onChannelsKey, onScheduleKey, onRailKey } from './nav/panel.js';
 import { optionsRows, onOptionsKey, onSettingsKey, onAboutKey, onLogoutKey, onProfilesKey } from './nav/menus.js';
@@ -24,7 +24,7 @@ export function keyFromEvent(e) {
 export function initialState() {
   return {
     screen: 'login', // 'login' | 'watch'
-    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update' | 'sleep'
+    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update' | 'sleep' | 'grid'
     catalog: [], // [{ id, lcn, homeOnly, categories }] of every playable channel, in number order
     favorites: [], // favourite channel ids of the profile
     filter: FILTER_ALL, // the chosen filter: 'all' | 'fav' | 'cat:<id>'
@@ -128,6 +128,12 @@ export function reduce(state, event) {
       s.scheduleLength = event.length;
       s.scheduleIndex = clamp(event.nowIndex || 0, 0, Math.max(0, event.length - 1));
       break;
+    case 'gridPlay':
+      if (s.overlay !== 'grid') break;
+      s.overlay = null;
+      setCurrent(s, String(event.id), fx);
+      showBanner(s, fx, false);
+      break;
     case 'updateFound':
       offerUpdate(s, event.release);
       break;
@@ -206,6 +212,10 @@ function onKey(s, key, fx) {
       break;
     case 'sleep':
       onSleepKey(s, fx);
+      break;
+    case 'grid':
+      if (key === 'back') s.overlay = null;
+      else fx.push({ type: 'gridKey', key });
       break;
     default:
       onWatchKey(s, key, fx);

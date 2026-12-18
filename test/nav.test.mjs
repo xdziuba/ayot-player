@@ -284,9 +284,10 @@ test('switching from the panel also remembers the previous channel', () => {
   assert.equal(run(watching('a'), key('ok'), key('down'), key('ok')).state.previousId, 'a');
 });
 
-test('info shows details, guide opens the channel list, the audio key asks for the next track', () => {
+test('info shows details, guide opens the programme grid, the audio key asks for the next track', () => {
   assert.equal(run(watching('a'), fire('banner'), key('info')).state.details, true);
-  assert.equal(run(watching('a'), key('guide')).state.overlay, 'channels');
+  assert.equal(run(watching('a'), key('guide')).state.overlay, 'grid');
+  assert.ok(run(watching('a'), key('guide')).effects.some((e) => e.type === 'openGrid'));
   assert.deepEqual(run(watching('a'), key('audio')).effects.filter((e) => e.type === 'cycleAudio'), [{ type: 'cycleAudio', dir: 1 }]);
 });
 
@@ -340,7 +341,7 @@ test('an empty filter cannot be chosen: the rail stays open', () => {
 });
 
 test('OK on Ustawienia opens the settings with the filter from before the rail', () => {
-  const r = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('down'), key('ok'));
+  const r = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('down'), key('down'), key('ok'));
   assert.equal(r.state.overlay, 'settings');
   assert.equal(r.state.menuIndex, 0);
   assert.equal(r.state.filter, 'all');
@@ -400,7 +401,7 @@ const full = () => run(initialState(), { type: 'loggedIn' },
   { type: 'start', id: 'a' }, key('up'), fire('zap'),
   { type: 'audioTracks', langs: ['pl', 'en'], current: 'pl' }).state;
 // Rail without categories: Wszystkie, Ulubione, Ustawienia.
-const openSettings = (s) => run(s, key('ok'), key('left'), key('down'), key('down'), key('ok')).state;
+const openSettings = (s) => run(s, key('ok'), key('left'), key('down'), key('down'), key('down'), key('ok')).state;
 
 test('holding OK or Menu opens the options window with an idle timeout', () => {
   for (const k of ['okLong', 'menu']) {
@@ -534,7 +535,7 @@ test('Wyloguj asks first: OK logs out, back returns', () => {
 test('back in the settings returns to the rail on Ustawienia', () => {
   const r = run(openSettings(full()), key('back'));
   assert.equal(r.state.overlay, 'rail');
-  assert.equal(r.state.railIndex, 2);
+  assert.equal(r.state.railIndex, 3);
 });
 
 test('autostart toggles and asks the shell to store it', () => {
@@ -667,4 +668,19 @@ test('sleep timer: cycles from the options window, warns a minute before, any ke
   assert.equal(kept.state.sleepMinutes, 0);
   assert.ok(!run(kept.state, fire('sleepExit')).effects.some((e) => e.type === 'exit'), 'a key in time keeps the app open');
   assert.equal(run(set.state, { type: 'logout' }).state.sleepMinutes, 0);
+});
+
+test('Przewodnik: from the rail with the filter from before it; keys go to the grid, Back closes, gridPlay switches', () => {
+  const r = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('down'), key('ok'));
+  assert.equal(r.state.overlay, 'grid');
+  assert.equal(r.state.filter, 'all');
+  assert.ok(r.effects.some((e) => e.type === 'openGrid'));
+  assert.deepEqual(run(r.state, key('right')).effects.filter((e) => e.type === 'gridKey'), [{ type: 'gridKey', key: 'right' }]);
+  assert.equal(run(r.state, key('back')).state.overlay, null);
+  const g = run(full(), key('guide')).state;
+  const played = run(g, { type: 'gridPlay', id: 'a' });
+  assert.equal(played.state.overlay, null);
+  assert.equal(played.state.currentId, 'a');
+  assert.ok(played.effects.some((e) => e.type === 'play' && e.id === 'a'));
+  assert.equal(run(full(), { type: 'gridPlay', id: 'a' }).state.currentId, 'b', 'ignored once the grid is closed');
 });

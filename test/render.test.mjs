@@ -9,7 +9,7 @@ import { settingValues, settingsHtml, QUALITY_LABELS, KID_LOCK_TEXT } from '../w
 import { aboutHtml, logoutHtml, profilesHtml, LOGOUT_QUESTION } from '../web/js/ui/menus.js';
 import { EMPTY_FAVORITES } from '../web/js/ui/channelPanel.js';
 
-const NAMES = ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'menu', 'digits'];
+const NAMES = ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits'];
 function fakeEl() {
   const classes = new Set();
   return { hidden: true, innerHTML: '', textContent: '', classes, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
@@ -26,7 +26,7 @@ function stateAfter(...events) {
   for (const e of [{ type: 'loggedIn' }, { type: 'channels', channels }, { type: 'start', id: 'a' }, ...events]) s = reduce(s, e).state;
   return s;
 }
-const toSettings = [key('ok'), key('left'), key('down'), key('down'), key('down'), key('ok')];
+const toSettings = [key('ok'), key('left'), key('down'), key('down'), key('down'), key('down'), key('ok')];
 function draw(state, extra = {}) {
   const els = Object.fromEntries(NAMES.map((n) => [n, fakeEl()]));
   renderView(els, { state, byId, epg: new Map(), nowMs: 0, failure: null, scheduleItems: null, about: null, ...extra });
@@ -129,12 +129,12 @@ test('aboutHtml, logoutHtml and profilesHtml', () => {
 });
 
 test('railHtml separates the groups and marks the cursor and the chosen filter', () => {
-  const items = [{ key: 'all', label: 'Wszystkie' }, { key: 'fav', label: 'Ulubione' }, { key: 'cat:13', label: 'Sport' }, { key: 'settings', label: 'Ustawienia' }];
+  const items = [{ key: 'all', label: 'Wszystkie' }, { key: 'fav', label: 'Ulubione' }, { key: 'cat:13', label: 'Sport' }, { key: 'guide', label: 'Przewodnik' }, { key: 'settings', label: 'Ustawienia' }];
   const html = railHtml({ items, index: 1, committed: 'all' });
   assert.equal(html.split('<div class="rail-sep"></div>').length - 1, 2);
   assert.match(html, /<div class="rail-item is-active">Wszystkie<\/div>/);
   assert.match(html, /<div class="rail-item is-cursor">Ulubione<\/div>/);
-  assert.equal(railHtml({ items: [items[0], items[1], items[3]], index: 0, committed: 'all' }).split('rail-sep').length - 1, 1);
+  assert.equal(railHtml({ items: [items[0], items[1], items[3], items[4]], index: 0, committed: 'all' }).split('rail-sep').length - 1, 1);
 });
 
 test('digits show in the corner as they are typed', () => {
@@ -158,4 +158,19 @@ test('every view that shows API text escapes it', () => {
     assert.ok(!html.includes('<img'), html);
     assert.ok(html.includes('&lt;img'), html);
   }
+});
+
+test('the grid draws the channels, the programmes, the cursor and the chosen programme, escaped', async () => {
+  const { openGrid } = await import('../web/js/grid.js');
+  const t = Date.UTC(2026, 11, 18, 18, 0);
+  const epg = new Map([['a', [{ id: '1', title: '<Wiadomości>', short: 'Dziś & jutro', description: '', start: t - 600000, end: t + 1800000 }]]]);
+  const s = stateAfter(key('guide'));
+  const grid = openGrid({ channelIds: s.channelIds, currentId: s.currentId, nowMs: t });
+  const els = draw(s, { grid, epg, nowMs: t });
+  assert.equal(els.grid.hidden, false);
+  assert.match(els.grid.innerHTML, /Przewodnik · dziś/);
+  assert.match(els.grid.innerHTML, /class="g-cell is-cursor is-live"[^>]*>&lt;Wiadomości&gt;</);
+  assert.match(els.grid.innerHTML, /Brak informacji o programie/, 'a channel without programmes');
+  assert.match(els.grid.innerHTML, /<div class="g-desc">Dziś &amp; jutro<\/div>/);
+  assert.equal(draw(stateAfter(), { grid, epg, nowMs: t }).grid.hidden, true);
 });

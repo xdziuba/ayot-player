@@ -9,10 +9,11 @@ Telewizja na żywo z programem, obsługiwana zwykłym pilotem. Do oglądania pot
 ## Co potrafi
 
 - Kanały na żywo z Twojego pakietu, z kategoriami i listą ulubionych.
-- Program telewizyjny: co leci teraz i co dalej, z opisem, oraz program kanału na cały dzień.
+- Program telewizyjny: co leci teraz i co dalej, z opisem, program kanału na cały dzień i przewodnik po wszystkich kanałach naraz.
 - Przełączanie kanałów strzałkami, numerem z pilota i przyciskiem „poprzedni kanał”.
 - Wybór ścieżki dźwiękowej i napisów, jeśli kanał je ma.
 - Jakość obrazu: automatyczna, najwyższa albo oszczędna.
+- Wyłącznik czasowy (30–120 min) i zegar na ekranie.
 - Logowanie telefonem przez kod QR (bez wpisywania hasła pilotem) i wybór profilu.
 - Aktualizacje prosto z aplikacji.
 
@@ -43,11 +44,11 @@ Na ekranie logowania jest kod QR. Zeskanuj go telefonem podłączonym do tej sam
 | OK | lista kanałów; na liście: przełącz na kanał |
 | przytrzymanie OK na liście | dodaj do ulubionych / usuń z ulubionych |
 | ► na liście | program wybranego kanału |
-| ◄ na liście | kategorie, ulubione i Ustawienia |
+| ◄ na liście | kategorie, ulubione, Przewodnik i Ustawienia |
 | ◄ / ► albo INFO | co leci teraz i co dalej |
 | cyfry | numer kanału (OK przełącza od razu) |
-| MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione |
-| GUIDE | lista kanałów |
+| MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione, wyłącznik czasowy |
+| GUIDE | przewodnik: program wszystkich kanałów (OK na audycji, która leci, przełącza kanał) |
 | Wstecz dwa razy | wyjście z aplikacji |
 
 ## Aktualizacje

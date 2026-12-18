@@ -1,0 +1,29 @@
+import { esc, logo } from './dom.js';
+import { formatTime } from '../epg.js';
+
+const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+
+// view: gridView(); byId: channel id -> channel; nowMs: the clock.
+export function gridHtml({ view, byId, nowMs }) {
+  const pct = (x) => `${(x * 100).toFixed(3)}%`;
+  const day = new Date(view.slots[0]);
+  const today = new Date(nowMs).toDateString() === day.toDateString();
+  const head = `<div class="g-head"><span class="g-day">Przewodnik · ${today ? 'dziś' : DAYS[day.getDay()]}</span><span class="g-clock">${formatTime(nowMs)}</span></div>`;
+  const ruler = `<div class="g-ruler"><span class="g-names"></span><span class="g-track">${view.slots
+    .map((t, k) => `<span class="g-slot" style="left:${pct(k / 4)}">${formatTime(t)}</span>`).join('')}</span></div>`;
+  const nowLine = view.now === null ? '' : `<i class="g-now" style="left:${pct(view.now)}"></i>`;
+  const rows = view.rows.map((r) => {
+    const c = byId.get(r.id);
+    const name = c ? `<span class="g-lcn">${c.lcn}</span>${logo(c)}<span class="g-name">${esc(c.name)}</span>` : '';
+    const cells = r.empty
+      ? `<span class="g-cell g-none${r.cursor ? ' is-cursor' : ''}" style="left:0;width:100%">Brak informacji o programie</span>`
+      : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${esc(x.programme.title)}</span>`).join('');
+    return `<div class="g-row${r.cursor ? ' is-row' : ''}"><span class="g-names">${name}</span><span class="g-track">${cells}${nowLine}</span></div>`;
+  }).join('');
+  const p = view.selected;
+  const text = p && (p.short || p.description);
+  const foot = p
+    ? `<div class="g-foot"><div class="g-sel"><span class="g-time">${formatTime(p.start)}–${formatTime(p.end)}</span> ${esc(p.title)}</div>${text ? `<div class="g-desc">${esc(text)}</div>` : ''}</div>`
+    : '<div class="g-foot"></div>';
+  return head + ruler + rows + foot;
+}

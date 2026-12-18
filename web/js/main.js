@@ -20,6 +20,7 @@ import { mountLogin, LOGIN_BLOCKED, WRONG_LOGIN } from './ui/login.js';
 import { createPhoneLogin } from './phoneLogin.js';
 import { showToast } from './ui/toast.js';
 import { createUpdateChecker } from './updates.js';
+import { openGrid, gridKey } from './grid.js';
 
 const HOUR_S = 3600;
 const EPG_REFRESH_MS = 30 * 60 * 1000;
@@ -45,7 +46,7 @@ const dayKey = (channelId, fromS) => `${channelId}@${fromS}`;
 const el = (id) => document.getElementById(id);
 const video = el('video');
 const els = Object.fromEntries(
-  ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'menu', 'digits'].map((id) => [id, el(id)]),
+  ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits'].map((id) => [id, el(id)]),
 );
 // The service's hosts and client header live in web/provider.json, served from the page's own origin.
 const provider = await (await fetch('provider.json')).json();
@@ -159,6 +160,8 @@ function hideLogin() {
   phoneLogin.stop({ graceful: true }); // the phone can still read the result for a while
 }
 
+let grid = null; // the Przewodnik's cursor and window (grid.js), while it is open
+
 // What each effect of the reducer does here.
 const EFFECTS = {
   play: (fx) => playChannel(fx.id),
@@ -185,6 +188,14 @@ const EFFECTS = {
   },
   cycleAudio: (fx) => cycleAudio(fx.dir),
   cycleText: (fx) => cycleText(fx.dir),
+  openGrid() {
+    grid = openGrid({ channelIds: state.channelIds, currentId: state.currentId, nowMs: Date.now() });
+  },
+  gridKey(fx) {
+    const r = gridKey(grid, fx.key, { channelIds: state.channelIds, epg, nowMs: Date.now() });
+    grid = r.grid;
+    if (r.play) dispatch({ type: 'gridPlay', id: r.play });
+  },
   loadAbout: () => loadAbout(),
   checkUpdates: () => checkUpdatesNow(),
   installUpdate(fx) {
@@ -629,7 +640,7 @@ async function loadSchedule(id) {
 }
 
 function render() {
-  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about });
+  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid });
 }
 
 listenKeys(document, { isLogin: () => state.screen === 'login', onKey: (key) => dispatch({ type: 'key', key }) });

@@ -11,6 +11,8 @@ import { settingsHtml, settingValues } from './settings.js';
 import { aboutHtml, logoutHtml, profilesHtml, sleepHtml } from './menus.js';
 import { digitsHtml } from './digits.js';
 import { updateHtml } from './update.js';
+import { gridHtml } from './grid.js';
+import { gridView } from '../grid.js';
 
 const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
 const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep']);
@@ -21,7 +23,7 @@ function draw(node, visible, html) {
   if (visible) node.innerHTML = html();
 }
 
-export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about }) {
+export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null }) {
   const watch = s.screen === 'watch';
   const favorites = new Set(s.favorites);
   const nameOf = (id) => (byId.get(id) ? byId.get(id).name : '');
@@ -63,6 +65,8 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
     sleepMinutes: s.sleepMinutes,
     favorite: favorites.has(s.currentId),
   }));
+  draw(els.grid, watch && s.overlay === 'grid' && Boolean(grid),
+    () => gridHtml({ view: gridView(grid, { channelIds: s.channelIds, epg, nowMs }), byId, nowMs }));
   draw(els.menu, watch && MENU_VIEWS.has(s.overlay), () => menuHtml(s, about, nameOf));
   draw(els.digits, watch && Boolean(s.digits), () => digitsHtml(s.digits));
 }
