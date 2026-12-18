@@ -55,7 +55,7 @@ test('the channel list marks favourites and has no rail', () => {
   const els = draw(stateAfter({ type: 'favorites', ids: ['b'] }, key('ok')));
   assert.deepEqual(shown(els), ['panel']);
   assert.ok(!els.panel.classes.has('with-rail'));
-  assert.match(els.panel.innerHTML, /<div class="p-title">Wszystkie<\/div>/);
+  assert.match(els.panel.innerHTML, /<div class="p-title"><span>Wszystkie<\/span><span class="p-clock">\d\d:\d\d<\/span><\/div>/);
   assert.match(els.panel.innerHTML, /r-fav/);
   assert.match(els.panel.innerHTML, /r-home/);
 });
@@ -69,7 +69,7 @@ test('the rail shows beside the list with the filters, the categories and Ustawi
 
 test('an empty favourites preview tells how to add one', () => {
   const els = draw(stateAfter(key('ok'), key('left'), key('down')));
-  assert.match(els.panel.innerHTML, /<div class="p-title">Ulubione<\/div>/);
+  assert.match(els.panel.innerHTML, /<div class="p-title"><span>Ulubione<\/span>/);
   assert.ok(els.panel.innerHTML.includes(EMPTY_FAVORITES));
 });
 

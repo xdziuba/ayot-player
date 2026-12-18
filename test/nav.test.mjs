@@ -412,10 +412,10 @@ test('holding OK or Menu opens the options window with an idle timeout', () => {
 });
 
 test('options rows: previous channel, audio only with two tracks, favourite', () => {
-  assert.deepEqual(optionsRows(full()), ['previous', 'audio', 'favorite']);
-  assert.deepEqual(optionsRows(run(full(), { type: 'audioTracks', langs: ['pl'], current: 'pl' }).state), ['previous', 'favorite']);
+  assert.deepEqual(optionsRows(full()), ['previous', 'audio', 'favorite', 'sleep']);
+  assert.deepEqual(optionsRows(run(full(), { type: 'audioTracks', langs: ['pl'], current: 'pl' }).state), ['previous', 'favorite', 'sleep']);
   const fresh = run(initialState(), { type: 'loggedIn' }, chans('a'), { type: 'start', id: 'a' }).state;
-  assert.deepEqual(optionsRows(fresh), ['favorite']);
+  assert.deepEqual(optionsRows(fresh), ['favorite', 'sleep']);
 });
 
 test('options: OK on the previous channel switches back and closes', () => {
@@ -639,10 +639,32 @@ test('a new offer does not replace a running download', () => {
 
 test('subtitles: a row when the channel has any; left/right/OK step through them; a new channel forgets them', () => {
   const s = run(full(), { type: 'textTracks', langs: ['pl'], current: '' }).state;
-  assert.deepEqual(optionsRows(s), ['previous', 'audio', 'subtitles', 'favorite']);
+  assert.deepEqual(optionsRows(s), ['previous', 'audio', 'subtitles', 'favorite', 'sleep']);
   const opened = run(s, key('menu'), key('down'), key('down'));
   assert.equal(optionsRows(opened.state)[opened.state.menuIndex], 'subtitles');
   assert.deepEqual(run(opened.state, key('left')).effects.filter((e) => e.type === 'cycleText'), [{ type: 'cycleText', dir: -1 }]);
   assert.deepEqual(run(opened.state, key('ok')).effects.filter((e) => e.type === 'cycleText'), [{ type: 'cycleText', dir: 1 }]);
   assert.deepEqual(run(s, key('up'), fire('zap')).state.subtitles, { langs: [], current: '' });
+});
+
+test('sleep timer: cycles from the options window, warns a minute before, any key cancels, silence exits', () => {
+  const opened = run(full(), key('menu'), key('down'), key('down'), key('down'));
+  assert.equal(optionsRows(opened.state)[opened.state.menuIndex], 'sleep');
+  const set = run(opened.state, key('right'));
+  assert.equal(set.state.sleepMinutes, 30);
+  assert.deepEqual(set.effects.filter((e) => e.type === 'timer' && e.name === 'sleep'), [{ type: 'timer', name: 'sleep', ms: 29 * 60 * 1000 }]);
+  assert.equal(run(opened.state, key('left')).state.sleepMinutes, 120, 'left wraps to the longest');
+  const off = run(set.state, key('left'));
+  assert.equal(off.state.sleepMinutes, 0);
+  assert.equal(run(off.state, fire('sleep')).state.overlay, 'options', 'a timer of an earlier choice does nothing');
+
+  const warned = run(set.state, key('back'), fire('sleep'));
+  assert.equal(warned.state.overlay, 'sleep');
+  assert.deepEqual(warned.effects.filter((e) => e.name === 'sleepExit'), [{ type: 'timer', name: 'sleepExit', ms: 60 * 1000 }]);
+  assert.ok(run(warned.state, fire('sleepExit')).effects.some((e) => e.type === 'exit'));
+  const kept = run(warned.state, key('down'));
+  assert.equal(kept.state.overlay, null);
+  assert.equal(kept.state.sleepMinutes, 0);
+  assert.ok(!run(kept.state, fire('sleepExit')).effects.some((e) => e.type === 'exit'), 'a key in time keeps the app open');
+  assert.equal(run(set.state, { type: 'logout' }).state.sleepMinutes, 0);
 });

@@ -77,7 +77,7 @@ test('scheduleHtml shows loading, empty and filled states', () => {
 test('panelHtml shows the title and marks favourites and channels limited to the operator network', () => {
   const channels = [{ id: '1', lcn: 1, name: 'A', icon: '', homeOnly: true }, { id: '2', lcn: 2, name: 'B', icon: '' }];
   const html = panelHtml({ channels, cursorId: '1', currentId: '1', epg: new Map(), nowMs: 0, title: 'Ulubione', favorites: new Set(['2']) });
-  assert.match(html, /^<div class="p-title">Ulubione<\/div>/);
+  assert.match(html, /^<div class="p-title"><span>Ulubione<\/span><span class="p-clock">\d\d:\d\d<\/span><\/div>/);
   const [a, b] = html.split('<div class="row').slice(1);
   assert.match(a, /<span class="r-home">⌂<\/span>/);
   assert.doesNotMatch(a, /r-fav/);

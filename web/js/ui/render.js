@@ -8,12 +8,12 @@ import { scheduleHtml } from './schedule.js';
 import { railHtml } from './rail.js';
 import { optionsHtml } from './options.js';
 import { settingsHtml, settingValues } from './settings.js';
-import { aboutHtml, logoutHtml, profilesHtml } from './menus.js';
+import { aboutHtml, logoutHtml, profilesHtml, sleepHtml } from './menus.js';
 import { digitsHtml } from './digits.js';
 import { updateHtml } from './update.js';
 
 const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
-const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update']);
+const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep']);
 
 // Shows or hides `node`; its HTML is built only when it shows.
 function draw(node, visible, html) {
@@ -60,6 +60,7 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
     previousName: nameOf(s.previousId),
     audio: s.audio.current,
     subtitles: s.subtitles.current,
+    sleepMinutes: s.sleepMinutes,
     favorite: favorites.has(s.currentId),
   }));
   draw(els.menu, watch && MENU_VIEWS.has(s.overlay), () => menuHtml(s, about, nameOf));
@@ -76,6 +77,8 @@ function menuHtml(s, about, nameOf) {
       return logoutHtml();
     case 'update':
       return updateHtml(s.update);
+    case 'sleep':
+      return sleepHtml();
     default:
       return profilesHtml({ profiles: s.profiles, index: s.menuIndex, currentId: s.profileId });
   }

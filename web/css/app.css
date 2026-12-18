@@ -58,7 +58,7 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .login-or { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: #ffb020; }
 
 .panel.with-rail { left: 190px; }
-.p-title { padding: 0 18px 8px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #9aa3b2; }
+.p-title { display: flex; justify-content: space-between; padding: 0 18px 8px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #9aa3b2; }
 .p-empty { padding: 12px 18px; color: #b8bfcc; font-size: 14px; line-height: 1.4; }
 .r-home, .r-fav, .b-home, .b-fav { margin-left: 6px; font-size: 14px; color: #9aa3b2; }
 .r-fav, .b-fav { color: #ffb020; }
@@ -94,3 +94,5 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .u-button { padding: 8px 18px; font-size: 16px; font-weight: 600; border-radius: 6px; background: #161b27; border: 2px solid #3a4560; }
 .u-button.is-cursor { background: #ffb020; border-color: #ffb020; color: #14161c; }
 .u-bar { margin: 6px 22px 0; }
+.b-clock { margin-left: auto; padding-left: 16px; font-size: 18px; font-weight: 500; color: #d8dde6; }
+.p-clock { letter-spacing: 0; color: #d8dde6; }

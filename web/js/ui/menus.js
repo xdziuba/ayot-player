@@ -9,6 +9,12 @@ export function aboutHtml(lines) {
   return head + lines.map(([label, value]) => `<div class="m-row"><span class="m-label">${esc(label)}</span><span class="m-value">${esc(value)}</span></div>`).join('');
 }
 
+export const SLEEP_WARNING = 'Aplikacja zamknie się za minutę. Naciśnij dowolny przycisk, aby oglądać dalej.';
+
+export function sleepHtml() {
+  return `<div class="m-title">Wyłącznik czasowy</div><div class="m-text">${esc(SLEEP_WARNING)}</div>`;
+}
+
 export function logoutHtml() {
   return `<div class="m-title">Wyloguj</div><div class="m-text">${esc(LOGOUT_QUESTION)}</div>`;
 }

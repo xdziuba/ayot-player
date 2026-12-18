@@ -6,6 +6,7 @@ import { onWatchKey, onWatchTimer } from './nav/watch.js';
 import { onChannelsKey, onScheduleKey, onRailKey } from './nav/panel.js';
 import { optionsRows, onOptionsKey, onSettingsKey, onAboutKey, onLogoutKey, onProfilesKey } from './nav/menus.js';
 import { offerUpdate, onUpdateKey, onUpdateProgress, onUpdateResult } from './nav/update.js';
+import { onSleepTimer, onSleepKey } from './nav/sleep.js';
 
 export { BANNER_MS, PANEL_IDLE_MS, EXIT_WINDOW_MS, EXIT_HINT } from './nav/common.js';
 export { ZAP_DELAY_MS, DIGITS_MS, MAX_DIGITS } from './nav/watch.js';
@@ -23,7 +24,7 @@ export function keyFromEvent(e) {
 export function initialState() {
   return {
     screen: 'login', // 'login' | 'watch'
-    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update'
+    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update' | 'sleep'
     catalog: [], // [{ id, lcn, homeOnly, categories }] of every playable channel, in number order
     favorites: [], // favourite channel ids of the profile
     filter: FILTER_ALL, // the chosen filter: 'all' | 'fav' | 'cat:<id>'
@@ -51,6 +52,7 @@ export function initialState() {
     audio: NO_AUDIO, // audio tracks of the playing channel
     subtitles: NO_AUDIO, // its subtitle languages; current '' = off
     autostart: { supported: false, on: false },
+    sleepMinutes: 0, // the sleep timer, 0 = off; not kept between runs
     update: null, // { version, notes, url, size, phase: 'offer' | 'download' | 'error', button, scroll, percent }
   };
 }
@@ -73,7 +75,7 @@ export function reduce(state, event) {
       Object.assign(s, {
         screen: 'login', overlay: null, banner: false, details: false, exitArmed: false, digits: '',
         currentId: null, pendingId: null, previousId: null, cursorId: null,
-        favorites: [], profiles: [], profileId: null, mustPickProfile: false, audio: NO_AUDIO, subtitles: NO_AUDIO, update: null,
+        favorites: [], profiles: [], profileId: null, mustPickProfile: false, audio: NO_AUDIO, subtitles: NO_AUDIO, update: null, sleepMinutes: 0,
       });
       recomputeLists(s);
       break;
@@ -156,6 +158,10 @@ function onTimer(s, name, fx) {
     s.exitArmed = false;
     return;
   }
+  if (name === 'sleep' || name === 'sleepExit') {
+    onSleepTimer(s, name, fx);
+    return;
+  }
   onWatchTimer(s, name, fx);
 }
 
@@ -197,6 +203,9 @@ function onKey(s, key, fx) {
       break;
     case 'update':
       onUpdateKey(s, key, fx);
+      break;
+    case 'sleep':
+      onSleepKey(s, fx);
       break;
     default:
       onWatchKey(s, key, fx);

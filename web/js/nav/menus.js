@@ -2,15 +2,17 @@
 import { railItems, RAIL_SETTINGS } from '../filters.js';
 import { QUALITIES } from '../prefs.js';
 import { canSwitchProfile } from '../profiles.js';
+import { cycleSleep } from './sleep.js';
 import { timer, clamp, commitZap, goPrevious, recomputeLists, PANEL_IDLE_MS } from './common.js';
 
-// Rows of the options window: the previous channel (when there is one), audio (two tracks or more), subtitles (any), favourite.
+// Rows of the options window: the previous channel (when there is one), audio (two tracks or more), subtitles (any), favourite, sleep timer.
 export function optionsRows(s) {
   return [
     s.previousId !== null && s.catalog.some((c) => c.id === s.previousId) ? 'previous' : null,
     s.audio.langs.length >= 2 ? 'audio' : null,
     s.subtitles.langs.length >= 1 ? 'subtitles' : null,
     s.currentId !== null ? 'favorite' : null,
+    'sleep',
   ].filter(Boolean);
 }
 
@@ -57,6 +59,7 @@ export function onOptionsKey(s, key, fx) {
     case 'right':
       if (row === 'audio') fx.push({ type: 'cycleAudio', dir: key === 'left' ? -1 : 1 });
       if (row === 'subtitles') fx.push({ type: 'cycleText', dir: key === 'left' ? -1 : 1 });
+      if (row === 'sleep') cycleSleep(s, key === 'left' ? -1 : 1, fx);
       break;
     case 'ok':
       if (row === 'previous') {
@@ -65,6 +68,8 @@ export function onOptionsKey(s, key, fx) {
         fx.push({ type: 'cycleAudio', dir: 1 });
       } else if (row === 'subtitles') {
         fx.push({ type: 'cycleText', dir: 1 });
+      } else if (row === 'sleep') {
+        cycleSleep(s, 1, fx);
       } else if (row === 'favorite') {
         fx.push({ type: 'toggleFavorite', id: s.currentId });
         s.overlay = null;

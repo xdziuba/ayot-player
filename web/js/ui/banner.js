@@ -4,7 +4,7 @@ import { formatTime, progress } from '../epg.js';
 export function bannerHtml({ channel, now, next, nowMs, withDescription, favorite = false }) {
   if (!channel) return '';
   const marks = (channel.homeOnly ? '<span class="b-home">⌂</span>' : '') + (favorite ? '<span class="b-fav">★</span>' : '');
-  const head = `<div class="b-head"><span class="b-lcn">${channel.lcn}</span>${logo(channel)}<span class="b-name">${esc(channel.name)}</span>${marks}</div>`;
+  const head = `<div class="b-head"><span class="b-lcn">${channel.lcn}</span>${logo(channel)}<span class="b-name">${esc(channel.name)}</span>${marks}<span class="b-clock">${formatTime(nowMs)}</span></div>`;
   const current = now
     ? `<div class="b-now"><span class="b-time">${formatTime(now.start)}–${formatTime(now.end)}</span> <span class="b-title">${esc(now.title)}</span></div>`
       + `<div class="bar"><i style="width:${Math.round(progress(now, nowMs) * 100)}%"></i></div>`
