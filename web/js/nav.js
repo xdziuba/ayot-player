@@ -61,6 +61,7 @@ export function initialState() {
     radio: null, // id of the radio station playing instead of the TV
     radioStations: null, // [{ id, title, group }] once loaded
     radioIndex: 0, // cursor of the station list
+    radioFavorites: [], // favourite station ids (device settings)
   };
 }
 
@@ -69,6 +70,7 @@ function applyPrefs(s, p) {
   if (typeof p.hideHomeOnly === 'boolean') s.hideHomeOnly = p.hideHomeOnly;
   if (typeof p.quality === 'string') s.quality = p.quality;
   if (typeof p.startChannel === 'string') s.startChannel = p.startChannel;
+  if (Array.isArray(p.radioFavorites)) s.radioFavorites = p.radioFavorites.map(String);
 }
 
 export function reduce(state, event) {
@@ -199,7 +201,7 @@ function onTimer(s, name, fx) {
 
 function onKey(s, key, fx) {
   // A slow press is still a press: only the watch screen (no digits typed) and the channel list give a held OK its own meaning.
-  if (key === 'okLong' && (s.digits || (s.overlay && s.overlay !== 'channels'))) key = 'ok';
+  if (key === 'okLong' && (s.digits || (s.overlay && s.overlay !== 'channels' && s.overlay !== 'radio'))) key = 'ok';
   // Back leaves the app (pressed twice) from the watch screen and from a profile pick that cannot be skipped.
   const exitable = !s.digits && (!s.overlay || (s.overlay === 'profiles' && s.mustPickProfile)) && !((s.archive || s.radio) && !s.overlay);
   if (key === 'back' && exitable) {

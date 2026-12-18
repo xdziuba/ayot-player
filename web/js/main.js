@@ -5,6 +5,7 @@ import { playableChannels, startChannel } from './channels.js';
 import { parseEpg, mergeEpg, pruneEpg, daySchedule, nowNext } from './epg.js';
 import { archiveSource, archiveProductId, inArchive, ARCHIVE_MS } from './archive.js';
 import { parseStations, listOf, RADIO_ROW } from './radio.js';
+import { homeChannels, watchNextEntry, launchAction } from './home.js';
 import { initialState, reduce } from './nav.js';
 import { optionsRows, settingsRows } from './nav/menus.js';
 import { listenKeys } from './keys.js';
@@ -173,7 +174,11 @@ let archiveResume = null; // { id, pos }: where an archived programme stopped wh
 const radioAudio = new Audio();
 let radioById = new Map(); // station id → { id, title, group, logo, uri }
 let radioFetch = null;
-const pastDays = new Map(); // local midnight (s) → its EPG request, for the days before today in the Przewodnik
+const pastDays = new Map();
+const shell = window.TvShell && window.TvShell.homeChannels ? window.TvShell : null; // the launcher's home screen
+let homeSent = null; // the favourites row as last sent
+let watchedArchive = null; // { archive, pos, duration } of the archived programme playing, for "watch next"
+const WATCH_NEXT_MIN_S = 30; // a programme left this early, or this close to its end, is not "watch next" // local midnight (s) → its EPG request, for the days before today in the Przewodnik
 
 // What each effect of the reducer does here.
 const EFFECTS = {
@@ -190,8 +195,8 @@ const EFFECTS = {
   loadSchedule: (fx) => loadSchedule(fx.id),
   // The settings live in the navigation state; tv:prefs keeps them, and the audio choices, between runs.
   savePrefs() {
-    const { filter, hideHomeOnly, quality, startChannel } = state;
-    prefs = { ...prefs, filter, hideHomeOnly, quality, startChannel };
+    const { filter, hideHomeOnly, quality, startChannel, radioFavorites } = state;
+    prefs = { ...prefs, filter, hideHomeOnly, quality, startChannel, radioFavorites };
     store.prefs = prefs;
   },
   quality: () => player.setQuality(state.quality),
@@ -531,6 +536,12 @@ function dropSession() {
 
 function endSession() {
   watching = false;
+  if (shell) {
+    shell.homeChannels('[]'); // the account's channels leave the home screen with it
+    shell.watchNext('');
+  }
+  homeSent = null;
+  watchedArchive = null;
   dropSession();
   favorites.reset(); // unsent favourite writes of the account are dropped
   clearTimeout(epgRetry);
@@ -620,7 +631,45 @@ function refreshChannels({ maxAgeMs }) {
   return channelsFetch;
 }
 
+// The launcher's favourites row follows the profile's favourites and what is on now.
+function syncHome() {
+  if (!shell || !watching) return;
+  const json = JSON.stringify(homeChannels({ favorites: state.favorites, byId, epg, nowMs: Date.now() }));
+  if (json === homeSent) return;
+  homeSent = json;
+  shell.homeChannels(json);
+}
+
+// An archived programme left before its end goes to "watch next"; one watched to the end leaves it.
+function leaveWatchNext(w) {
+  if (!shell) return;
+  const unfinished = w && w.pos >= WATCH_NEXT_MIN_S && w.pos < w.duration - WATCH_NEXT_MIN_S;
+  shell.watchNext(unfinished ? JSON.stringify(watchNextEntry({ ...w, channel: byId.get(w.archive.channelId) })) : '');
+}
+
+function syncWatchNext() {
+  if (watchedArchive && (!state.archive || state.archive.id !== watchedArchive.archive.id)) {
+    leaveWatchNext(watchedArchive);
+    watchedArchive = null;
+  }
+}
+
+// What a home screen tile asked to open; false when there is nothing (left) to open.
+function openLaunch(starting) {
+  const a = shell && launchAction(shell.takeLaunch(), { hasChannel: (id) => byId.has(id), nowMs: Date.now() });
+  if (!a) return false;
+  const id = a.channel || a.channelId;
+  if (starting || state.currentId !== id || state.archive || state.radio) dispatch({ type: 'start', id });
+  if (a.gone) showToast(el('toast'), NOT_IN_ARCHIVE);
+  if (a.archive) {
+    archiveResume = { id: a.archive.id, pos: a.pos };
+    dispatch({ type: 'archiveStart', id, programme: a.archive });
+  }
+  return true;
+}
+
 function startPlayback() {
+  if (openLaunch(true)) return;
   const id = startChannelId(prefs, (cid) => byId.has(cid), store.lastChannelId);
   const channel = startChannel(channels, id);
   if (channel) dispatch({ type: 'start', id: channel.id });
@@ -763,6 +812,8 @@ function loadPastDay(fromMs) {
 function render() {
   const archiveClock = state.archive ? player.position() : null;
   renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock, radioById });
+  syncHome();
+  syncWatchNext();
 }
 
 listenKeys(document, { isLogin: () => state.screen === 'login', onKey: (key) => dispatch({ type: 'key', key }) });
@@ -778,17 +829,23 @@ video.addEventListener('playing', () => {
 });
 
 video.addEventListener('ended', () => {
+  if (watchedArchive) watchedArchive.pos = watchedArchive.duration; // watched to the end
   if (state.archive) dispatch({ type: 'archiveEnded' });
 });
 
 video.addEventListener('timeupdate', () => {
   const t = video.currentTime;
   if (t > lastTime) lastProgressAt = performance.now();
+  if (state.archive && t > 0) watchedArchive = { archive: state.archive, ...player.position() };
   lastTime = t;
 });
 
 window.tv = {
   onBack() { dispatch({ type: 'key', key: 'back' }); },
+  // A home screen tile while the app runs (a cold start reads it in startPlayback).
+  onLaunch() {
+    if (watching && !state.mustPickProfile && state.currentId !== null) openLaunch(false);
+  },
   // Remote keys the shell passes by name: 'menu', 'guide', 'info', 'last', 'audio'.
   onKey(name) {
     if (state.screen === 'watch') dispatch({ type: 'key', key: String(name) });
@@ -804,6 +861,7 @@ window.tv = {
     phoneLogin.stop({ graceful: false });
     paused = true;
     if (state.archive && video.currentTime > 0) archiveResume = { id: state.archive.id, pos: video.currentTime }; // resume plays on from here
+    if (watchedArchive) leaveWatchNext(watchedArchive); // the viewer may not come back through this app
     stopRadio();
     stopPlayback();
     clearTimeout(epgRetry);

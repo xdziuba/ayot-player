@@ -99,3 +99,16 @@ test('the rows scroll to keep the cursor visible', () => {
   assert.equal(gridView(g, c).rows.length, GRID_ROWS);
   assert.equal(H, 2 * SLOT_MS);
 });
+
+test('day jumps: a digit goes that many days back at the same time (0: now), ◄◄ ►► a day, within the archive', () => {
+  const DAY = 24 * H;
+  const g = openGrid({ channelIds, currentId: 'a', nowMs: NOW });
+  assert.equal(press(g, '2').grid.at, NOW - 2 * DAY);
+  assert.equal(press(g, '2', '0').grid.at, NOW);
+  assert.equal(press(g, '7').grid.at, NOW - ARCHIVE_MS, 'no further than the archive');
+  assert.equal(press(g, 'dayBack', 'dayBack').grid.at, NOW - 2 * DAY);
+  assert.equal(press(g, '3', 'dayForward').grid.at, NOW - 2 * DAY);
+  const r = press(g, '1');
+  assert.ok(r.grid.from <= r.grid.at && r.grid.at < r.grid.from + WINDOW_MS, 'the window follows');
+  assert.equal(r.grid.row, g.row);
+});

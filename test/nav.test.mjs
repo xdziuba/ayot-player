@@ -4,6 +4,7 @@ import {
   initialState, reduce, keyFromEvent, ZAP_DELAY_MS, DIGITS_MS, BANNER_MS, PANEL_IDLE_MS, EXIT_WINDOW_MS, EXIT_HINT,
 } from '../web/js/nav.js';
 import { optionsRows, settingsRows } from '../web/js/nav/menus.js';
+import { radioList } from '../web/js/nav/radio.js';
 
 function run(state, ...events) {
   let s = state;
@@ -765,4 +766,32 @@ test('radio: choosing a channel, even the one that played, brings the TV back', 
     assert.equal(r.state.radio, null);
     assert.deepEqual(r.effects.filter((e) => e.type === 'play'), [{ type: 'play', id }]);
   }
+});
+
+test('update notes: long lines wrap at spaces into screen lines, indented', async () => {
+  const { noteLines, NOTES_WIDTH } = await import('../web/js/nav/update.js');
+  const long = '• ' + 'słowo '.repeat(20).trim();
+  const lines = noteLines(`Nowości:\n\n${long}`);
+  assert.equal(lines[0], 'Nowości:');
+  assert.equal(lines[1], '');
+  assert.ok(lines.length > 3);
+  assert.ok(lines.every((l) => l.length <= NOTES_WIDTH));
+  assert.ok(lines.slice(3).every((l) => l.startsWith('  ')));
+  assert.equal(lines.slice(2).map((l) => l.trim()).join(' '), long);
+  assert.deepEqual(noteLines(''), []);
+});
+
+test('radio favourites: hold OK adds a station to Ulubione at the top (saved), again removes it', () => {
+  const stations = [{ id: 's1', title: 'A', group: 'G' }, { id: 's2', title: 'B', group: 'G' }, { id: 's3', title: 'C', group: 'H' }];
+  const open = { ...run(initialState(), { type: 'loggedIn' }, chans('a'), { type: 'start', id: 'a' }, { type: 'radioStations', stations }).state, overlay: 'radio', radioIndex: 2 };
+  let r = run(open, key('okLong'));
+  assert.deepEqual(r.state.radioFavorites, ['s3']);
+  assert.deepEqual(radioList(r.state).map((st) => `${st.group}:${st.id}`), ['Ulubione:s3', 'G:s1', 'G:s2', 'H:s3']);
+  assert.equal(r.state.radioIndex, 3, 'the cursor stays on the station');
+  assert.ok(r.effects.some((e) => e.type === 'savePrefs'));
+  r = run({ ...r.state, radioIndex: 0 }, key('okLong'));
+  assert.deepEqual(r.state.radioFavorites, []);
+  assert.equal(r.state.radioIndex, 2);
+  const kept = run({ ...open, radioFavorites: ['s2'] }, { type: 'logout' }).state;
+  assert.deepEqual(kept.radioFavorites, ['s2'], 'a device setting: logout keeps it');
 });

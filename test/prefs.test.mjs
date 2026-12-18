@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPrefs, startChannelId, QUALITIES } from '../web/js/prefs.js';
 
-const DEFAULTS = { quality: 'auto', startChannel: 'last', hideHomeOnly: false, filter: 'all', audio: {}, subtitles: '' };
+const DEFAULTS = { quality: 'auto', startChannel: 'last', hideHomeOnly: false, filter: 'all', audio: {}, subtitles: '', radioFavorites: [] };
 
 test('readPrefs gives defaults for missing, broken or unknown values', () => {
   assert.deepEqual(QUALITIES, ['auto', 'max', 'saver']);
@@ -13,8 +13,8 @@ test('readPrefs gives defaults for missing, broken or unknown values', () => {
 
 test('readPrefs keeps valid values', () => {
   assert.deepEqual(
-    readPrefs({ quality: 'saver', startChannel: '173', hideHomeOnly: true, filter: 'cat:13', audio: { 173: 'en', 174: '', 175: 3 }, subtitles: 'pl' }),
-    { quality: 'saver', startChannel: '173', hideHomeOnly: true, filter: 'cat:13', audio: { 173: 'en' }, subtitles: 'pl' },
+    readPrefs({ quality: 'saver', startChannel: '173', hideHomeOnly: true, filter: 'cat:13', audio: { 173: 'en', 174: '', 175: 3 }, subtitles: 'pl', radioFavorites: ['63204', 5] }),
+    { quality: 'saver', startChannel: '173', hideHomeOnly: true, filter: 'cat:13', audio: { 173: 'en' }, subtitles: 'pl', radioFavorites: ['63204'] },
   );
   assert.equal(readPrefs({ filter: 'fav' }).filter, 'fav');
   assert.equal(readPrefs({ quality: 'max' }).quality, 'max');

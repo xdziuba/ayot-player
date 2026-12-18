@@ -33,7 +33,9 @@ export function onArchiveKey(s, key, fx) {
       return true;
     case 'left':
     case 'right':
-      fx.push({ type: 'archiveSeek', seconds: key === 'left' ? -SEEK_S : SEEK_S });
+    case 'dayBack':
+    case 'dayForward':
+      fx.push({ type: 'archiveSeek', seconds: key === 'left' || key === 'dayBack' ? -SEEK_S : SEEK_S });
       showBanner(s, fx, false);
       return true;
     case 'back':

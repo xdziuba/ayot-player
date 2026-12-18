@@ -1,7 +1,8 @@
 import { esc, visibleWindow } from './dom.js';
 
-export const RADIO_ROWS = 7;
+export const RADIO_ROWS = 6;
 export const RADIO_LOADING = 'Wczytywanie stacji…';
+export const RADIO_LIST_HINT = 'Przytrzymaj OK: dodaj do ulubionych / usuń';
 export const RADIO_HINT = '▲ ▼ zmiana stacji · OK lista stacji · Wstecz telewizja';
 
 // The station list: a window of rows around the cursor, each group's name above its first station.
@@ -14,7 +15,7 @@ export function radioListHtml({ stations, index, playing }) {
     const i = from + k;
     const group = i === from || stations[i - 1].group !== st.group ? `<div class="m-group">${esc(st.group)}</div>` : '';
     return `${group}<div class="m-row${i === index ? ' is-cursor' : ''}"><span class="m-label">${esc(st.title)}</span>${st.id === playing ? '<span class="m-value">♪</span>' : ''}</div>`;
-  }).join('');
+  }).join('') + `<div class="m-hint">${RADIO_LIST_HINT}</div>`;
 }
 
 // The screen while a station plays: its logo, name and group, and the keys.

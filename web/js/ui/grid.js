@@ -17,7 +17,8 @@ export function gridHtml({ view, byId, nowMs }) {
   const pct = (x) => `${(x * 100).toFixed(3)}%`;
   const day = new Date(view.slots[0]);
   const today = new Date(nowMs).toDateString() === day.toDateString();
-  const head = `<div class="g-head"><span class="g-day">Przewodnik · ${today ? 'dziś' : DAYS[day.getDay()]}</span><span class="g-clock">${formatTime(nowMs)}</span></div>`;
+  const date = today ? 'dziś' : `${DAYS[day.getDay()]} ${day.getDate()}.${String(day.getMonth() + 1).padStart(2, '0')}`;
+  const head = `<div class="g-head"><span class="g-day">Przewodnik · ${date}</span><span class="g-keys">1–7: dni wstecz · 0: teraz</span><span class="g-clock">${formatTime(nowMs)}</span></div>`;
   const ruler = `<div class="g-ruler"><span class="g-names"></span><span class="g-track">${view.slots
     .map((t, k) => `<span class="g-slot" style="left:${pct(k / 4)}">${formatTime(t)}</span>`).join('')}</span></div>`;
   const nowLine = view.now === null ? '' : `<i class="g-now" style="left:${pct(view.now)}"></i>`;

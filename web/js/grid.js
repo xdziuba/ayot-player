@@ -5,6 +5,7 @@ import { ARCHIVE_MS, inArchive } from './archive.js';
 export const SLOT_MS = 30 * 60 * 1000;
 export const WINDOW_MS = 4 * SLOT_MS;
 export const GRID_ROWS = 7;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 const floorSlot = (ms) => Math.floor(ms / SLOT_MS) * SLOT_MS;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -62,6 +63,15 @@ export function gridKey(g, key, { channelIds, epg, nowMs }) {
       next.at = Math.max(nowMs - ARCHIVE_MS, prev ? prev.start : before);
       break;
     }
+    // A day at a time (◄◄ ►►), or a digit: that many days before now (0: now), at the same time of day.
+    case 'dayBack':
+    case 'dayForward':
+      next.at = key === 'dayBack' ? at - DAY_MS : Math.min(at + DAY_MS, Math.max(nowMs, horizon(epg) - 1));
+      next.at = Math.max(nowMs - ARCHIVE_MS, next.at);
+      break;
+    case '0': case '1': case '2': case '3': case '4': case '5': case '6': case '7':
+      next.at = Math.max(nowMs - ARCHIVE_MS, nowMs - Number(key) * DAY_MS);
+      break;
     case 'ok':
       if (p && p.start <= nowMs && nowMs < p.end) return { grid: next, play: id, archive: null };
       if (p && p.end <= nowMs && inArchive(p, nowMs)) return { grid: next, play: null, archive: p };

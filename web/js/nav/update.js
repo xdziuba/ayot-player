@@ -1,6 +1,23 @@
 // The "new version" window: release notes scrolled with up/down, Zainstaluj / Później, then the download.
 export const NOTES_LINES = 9; // notes lines the window shows at once
 export const UPDATE_BUTTONS = ['install', 'later'];
+export const NOTES_WIDTH = 58; // characters of a notes line that fit the window
+
+// The notes as the window shows them: long lines wrapped at spaces, so that one line here is one line on screen.
+export function noteLines(notes) {
+  const out = [];
+  for (const line of notes ? notes.split('\n') : []) {
+    let rest = line;
+    while (rest.length > NOTES_WIDTH) {
+      const cut = rest.lastIndexOf(' ', NOTES_WIDTH);
+      const at = cut > 0 ? cut : NOTES_WIDTH;
+      out.push(rest.slice(0, at));
+      rest = '  ' + rest.slice(at).trimStart();
+    }
+    out.push(rest);
+  }
+  return out;
+}
 
 // A release found by the update checker: shown over whatever is open, but never over a profile pick.
 export function offerUpdate(s, release) {
@@ -26,7 +43,7 @@ export function onUpdateKey(s, key, fx) {
     if (key === 'ok' || key === 'back') closeUpdate(s);
     return;
   }
-  const lines = u.notes ? u.notes.split('\n').length : 0;
+  const lines = noteLines(u.notes).length;
   switch (key) {
     case 'up':
     case 'down': {

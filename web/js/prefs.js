@@ -16,6 +16,7 @@ export function readPrefs(raw) {
     filter: typeof p.filter === 'string' && FILTER.test(p.filter) ? p.filter : 'all',
     audio, // channel id -> audio language chosen for it
     subtitles: typeof p.subtitles === 'string' ? p.subtitles : '', // language shown on every channel that has it; '' = off
+    radioFavorites: Array.isArray(p.radioFavorites) ? p.radioFavorites.filter((id) => typeof id === 'string') : [], // station ids, kept on this device
   };
 }
 

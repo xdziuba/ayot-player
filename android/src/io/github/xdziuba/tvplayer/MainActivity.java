@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new DrmOnlyChromeClient());
         web.setWebViewClient(new AssetClient(this, originPrefix));
         setContentView(web);
+        keepLaunch(getIntent());
         web.loadUrl(originPrefix + "index.html");
     }
 
@@ -126,6 +127,26 @@ public class MainActivity extends Activity {
         } catch (IOException | JSONException e) {
             throw new IllegalStateException("web/provider.json is missing or invalid", e);
         }
+    }
+
+    private String launch; // a home screen tile's request (JSON) until the page takes it
+
+    synchronized String takeLaunch() {
+        String l = launch == null ? "" : launch;
+        launch = null;
+        return l;
+    }
+
+    private synchronized void keepLaunch(Intent intent) {
+        String l = intent == null ? null : intent.getStringExtra(HomeScreen.EXTRA_LAUNCH);
+        if (l != null) launch = l;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        keepLaunch(intent);
+        callJs("tv.onLaunch && tv.onLaunch()"); // before onResume's tv.onResume()
     }
 
     // `web` is null once the renderer died (onRendererGone); lifecycle calls then skip it.
@@ -220,6 +241,10 @@ public class MainActivity extends Activity {
                 return "last";
             case KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK:
                 return "audio";
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                return "dayBack";
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                return "dayForward";
             default:
                 return null;
         }
@@ -491,6 +516,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void phoneLoginStop(boolean graceful) {
             activity.phoneLoginStop(graceful);
+        }
+
+        /** What a home screen tile asked to open (JSON), once; "" otherwise. */
+        @JavascriptInterface
+        public String takeLaunch() {
+            return activity.takeLaunch();
+        }
+
+        @JavascriptInterface
+        public void homeChannels(String json) {
+            HomeScreen.channels(activity, json);
+        }
+
+        @JavascriptInterface
+        public void watchNext(String json) {
+            HomeScreen.watchNext(activity, json);
         }
 
         @Override

@@ -14,6 +14,7 @@ import { updateHtml } from './update.js';
 import { gridHtml } from './grid.js';
 import { gridView } from '../grid.js';
 import { radioListHtml, radioHtml } from './radio.js';
+import { radioList } from '../nav/radio.js';
 
 const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
 const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep', 'radio']);
@@ -87,7 +88,7 @@ function menuHtml(s, about, nameOf) {
     case 'sleep':
       return sleepHtml();
     case 'radio':
-      return radioListHtml({ stations: s.radioStations, index: s.radioIndex, playing: s.radio });
+      return radioListHtml({ stations: s.radioStations && radioList(s), index: s.radioIndex, playing: s.radio });
     default:
       return profilesHtml({ profiles: s.profiles, index: s.menuIndex, currentId: s.profileId });
   }
