@@ -304,7 +304,7 @@ const categorized = () => run(initialState(), { type: 'loggedIn' },
 test('left in the channel list opens the rail on the filter in effect', () => {
   const r = run(categorized(), key('ok'), key('left'));
   assert.equal(r.state.overlay, 'rail');
-  assert.equal(r.state.railIndex, 1, 'on Wszystkie, below Przewodnik');
+  assert.equal(r.state.railIndex, 2, 'on Wszystkie, below Przewodnik and Radio');
 });
 
 test('moving on the rail previews the filter without saving it', () => {
@@ -391,7 +391,7 @@ test('holding OK with no highlighted channel does nothing', () => {
 test('the rail opens on the committed filter when it is not Wszystkie', () => {
   const committed = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('right')).state;
   assert.equal(committed.filter, 'cat:13');
-  assert.equal(run(committed, key('left')).state.railIndex, 4);
+  assert.equal(run(committed, key('left')).state.railIndex, 5);
 });
 
 // full(): two profiles (Jan, Dzieci), playing b after a zap from a (previous a), b has two audio tracks.
@@ -535,7 +535,7 @@ test('Wyloguj asks first: OK logs out, back returns', () => {
 test('back in the settings returns to the rail on Ustawienia', () => {
   const r = run(openSettings(full()), key('back'));
   assert.equal(r.state.overlay, 'rail');
-  assert.equal(r.state.railIndex, 3);
+  assert.equal(r.state.railIndex, 4);
 });
 
 test('autostart toggles and asks the shell to store it', () => {
@@ -674,7 +674,7 @@ test('sleep timer: cycles from the options window, warns a minute before, any ke
 });
 
 test('Przewodnik: from the rail with the filter from before it; keys go to the grid, Back closes, gridPlay switches', () => {
-  const r = run(categorized(), key('ok'), key('left'), key('up'), key('ok'));
+  const r = run(categorized(), key('ok'), key('left'), key('up'), key('up'), key('ok'));
   assert.equal(r.state.overlay, 'grid');
   assert.equal(r.state.filter, 'all');
   assert.ok(r.effects.some((e) => e.type === 'openGrid'));
@@ -732,4 +732,37 @@ test('Od początku: the last options row while live; OK asks main.js to start th
   assert.equal(r.state.overlay, null);
   const archived = run(watching, { type: 'archiveStart', id: 'a', programme: { id: '1', start: 1, end: 2 } }).state;
   assert.ok(!optionsRows(archived).includes('startOver'));
+});
+
+test('radio: Radio in the rail opens the station list (loading it once); OK plays a station instead of the TV', () => {
+  const watching = run(initialState(), { type: 'loggedIn' }, chans('a', 'b'), { type: 'start', id: 'a' }).state;
+  let r = run(watching, key('ok'), key('left'), key('up'), key('up'));
+  r = run(r.state, key('down'), key('ok'));
+  assert.equal(r.state.overlay, 'radio');
+  assert.ok(r.effects.some((e) => e.type === 'loadRadio'));
+  const stations = [{ id: 's1', title: 'RMF', group: 'G' }, { id: 's2', title: 'ZET', group: 'G' }];
+  r = run(r.state, { type: 'radioStations', stations }, key('down'), key('ok'));
+  assert.equal(r.state.radio, 's2');
+  assert.equal(r.state.overlay, null);
+  assert.deepEqual(r.effects.filter((e) => e.type === 'playRadio'), [{ type: 'playRadio', id: 's2' }]);
+  const next = run(r.state, key('down'));
+  assert.equal(next.state.radio, 's1', 'Down: the next station, round the list');
+  const list = run(r.state, key('ok'));
+  assert.equal(list.state.overlay, 'radio');
+  assert.equal(list.state.radioIndex, 1, 'the list opens on the playing station');
+  assert.ok(!list.effects.some((e) => e.type === 'loadRadio'), 'loaded once');
+  const back = run(r.state, key('back'));
+  assert.equal(back.state.radio, null);
+  assert.equal(back.state.exitArmed, false);
+  assert.deepEqual(back.effects.filter((e) => e.type === 'play'), [{ type: 'play', id: 'a' }]);
+});
+
+test('radio: choosing a channel, even the one that played, brings the TV back', () => {
+  const watching = run(initialState(), { type: 'loggedIn' }, chans('a', 'b'), { type: 'start', id: 'a' }, { type: 'radioStations', stations: [{ id: 's1', title: 'R', group: 'G' }] }).state;
+  const radio = { ...watching, radio: 's1' };
+  for (const id of ['a', 'b']) {
+    const r = run({ ...radio, overlay: 'grid' }, { type: 'gridPlay', id });
+    assert.equal(r.state.radio, null);
+    assert.deepEqual(r.effects.filter((e) => e.type === 'play'), [{ type: 'play', id }]);
+  }
 });

@@ -154,6 +154,13 @@ export function createApi({ fetch, store, apiBase, platform = 'Linux', timeoutMs
     preAuth(channel) {
       return request('GET', `${channel.preAuthTokenUri}?cid=${channel.drmId}&type=${channel.preAuthType || 'TIVI'}`);
     },
+    // The catalogue's rows (groups) of a row, and the items of a row, a page at a time.
+    vodRows(rowId, start, count) {
+      return request('POST', 'vod/rows', { rowId, start: String(start), count });
+    },
+    vodItems(rowId, start, count) {
+      return request('POST', 'vod/items', { rowId, start, count });
+    },
     // Where an archived programme (productId 'cutv:<EPG id>') plays: { uri, drmInfo, position, ... }.
     playback(productId, productType) {
       return request('POST', 'playbackUrl', { productId, productType });

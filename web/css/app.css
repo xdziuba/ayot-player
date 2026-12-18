@@ -124,3 +124,10 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .g-cell.is-past.is-cursor { color: #14161c; }
 .g-hint { margin-left: 12px; font-size: 14px; font-weight: 400; color: #9aa3b2; }
 .b-arch { padding: 1px 6px; margin-right: 4px; border-radius: 3px; background: #ffb020; color: #14161c; font-size: 13px; font-weight: 600; }
+.radio { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #1d2434, #07080c 70%); }
+.ra-card { text-align: center; }
+.ra-logo { width: 150px; height: 225px; object-fit: contain; border-radius: 10px; }
+.ra-name { margin-top: 16px; font-size: 28px; font-weight: 600; }
+.ra-group { margin-top: 6px; font-size: 16px; color: #9aa3b2; }
+.ra-hint { margin-top: 28px; font-size: 14px; color: #9aa3b2; }
+.m-group { padding: 10px 22px 4px; font-size: 13px; font-weight: 600; color: #ffb020; text-transform: uppercase; letter-spacing: .04em; }

@@ -1,5 +1,6 @@
 // Keys of the channel panel: the list, the day schedule and the rail of filters.
-import { stepIn, railItems, RAIL_SETTINGS, RAIL_GUIDE } from '../filters.js';
+import { stepIn, railItems, RAIL_SETTINGS, RAIL_GUIDE, RAIL_RADIO } from '../filters.js';
+import { openRadio } from './radio.js';
 import { timer, clamp, switchTo, closePanel, recomputeLists, openGrid, PANEL_IDLE_MS } from './common.js';
 
 export function onChannelsKey(s, key, fx) {
@@ -76,8 +77,8 @@ export function onRailKey(s, key, fx) {
     case 'down': {
       s.railIndex = clamp(s.railIndex + (key === 'down' ? 1 : -1), 0, items.length - 1);
       const next = items[s.railIndex];
-      // A preview: the list shows the filter at once; Przewodnik and Ustawienia show the list as it was.
-      const toSettings = next.key === RAIL_SETTINGS || next.key === RAIL_GUIDE;
+      // A preview: the list shows the filter at once; Przewodnik, Radio and Ustawienia show the list as it was.
+      const toSettings = next.key === RAIL_SETTINGS || next.key === RAIL_GUIDE || next.key === RAIL_RADIO;
       s.filter = toSettings ? s.railFrom : next.key;
       recomputeLists(s, !toSettings);
       break;
@@ -87,6 +88,12 @@ export function onRailKey(s, key, fx) {
         s.filter = s.railFrom;
         recomputeLists(s);
         openGrid(s, fx);
+        break;
+      }
+      if (item.key === RAIL_RADIO) {
+        s.filter = s.railFrom;
+        recomputeLists(s);
+        openRadio(s, fx);
         break;
       }
       if (item.key === RAIL_SETTINGS) {

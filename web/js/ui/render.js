@@ -13,9 +13,10 @@ import { digitsHtml } from './digits.js';
 import { updateHtml } from './update.js';
 import { gridHtml } from './grid.js';
 import { gridView } from '../grid.js';
+import { radioListHtml, radioHtml } from './radio.js';
 
 const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
-const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep']);
+const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep', 'radio']);
 
 // Shows or hides `node`; its HTML is built only when it shows.
 function draw(node, visible, html) {
@@ -23,7 +24,7 @@ function draw(node, visible, html) {
   if (visible) node.innerHTML = html();
 }
 
-export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null, archiveClock = null }) {
+export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null, archiveClock = null, radioById = new Map() }) {
   const watch = s.screen === 'watch';
   const favorites = new Set(s.favorites);
   const nameOf = (id) => (byId.get(id) ? byId.get(id).name : '');
@@ -31,7 +32,8 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
 
   const shownId = s.pendingId ?? s.currentId;
   const shown = byId.get(shownId);
-  draw(els.banner, watch && s.banner && !s.overlay && Boolean(shown), () => {
+  draw(els.radio, watch && Boolean(s.radio), () => radioHtml(radioById.get(s.radio)));
+  draw(els.banner, watch && s.banner && !s.overlay && !s.radio && Boolean(shown), () => {
     if (s.archive && s.archive.channelId === shown.id) return archiveBannerHtml({ channel: shown, archive: s.archive, clock: archiveClock, nowMs });
     const { now, next } = nowNext(epg.get(shown.id), nowMs);
     return bannerHtml({ channel: shown, now, next, nowMs, withDescription: s.details, favorite: favorites.has(shown.id) });
@@ -84,6 +86,8 @@ function menuHtml(s, about, nameOf) {
       return updateHtml(s.update);
     case 'sleep':
       return sleepHtml();
+    case 'radio':
+      return radioListHtml({ stations: s.radioStations, index: s.radioIndex, playing: s.radio });
     default:
       return profilesHtml({ profiles: s.profiles, index: s.menuIndex, currentId: s.profileId });
   }

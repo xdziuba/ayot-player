@@ -8,6 +8,7 @@ import { optionsRows, onOptionsKey, onSettingsKey, onAboutKey, onLogoutKey, onPr
 import { offerUpdate, onUpdateKey, onUpdateProgress, onUpdateResult } from './nav/update.js';
 import { onSleepTimer, onSleepKey } from './nav/sleep.js';
 import { startArchive, leaveArchive } from './nav/archive.js';
+import { onRadioListKey } from './nav/radio.js';
 
 export { BANNER_MS, PANEL_IDLE_MS, EXIT_WINDOW_MS, EXIT_HINT } from './nav/common.js';
 export { ZAP_DELAY_MS, DIGITS_MS, MAX_DIGITS } from './nav/watch.js';
@@ -25,7 +26,7 @@ export function keyFromEvent(e) {
 export function initialState() {
   return {
     screen: 'login', // 'login' | 'watch'
-    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update' | 'sleep' | 'grid'
+    overlay: null, // null | 'channels' | 'schedule' | 'rail' | 'options' | 'settings' | 'about' | 'logout' | 'profiles' | 'update' | 'sleep' | 'grid' | 'radio'
     catalog: [], // [{ id, lcn, homeOnly, categories }] of every playable channel, in number order
     favorites: [], // favourite channel ids of the profile
     filter: FILTER_ALL, // the chosen filter: 'all' | 'fav' | 'cat:<id>'
@@ -57,6 +58,9 @@ export function initialState() {
     update: null, // { version, notes, url, size, phase: 'offer' | 'download' | 'error', button, scroll, percent }
     archive: null, // { channelId, id, title, start, end }: the programme playing from the archive instead of live
     archivePaused: false,
+    radio: null, // id of the radio station playing instead of the TV
+    radioStations: null, // [{ id, title, group }] once loaded
+    radioIndex: 0, // cursor of the station list
   };
 }
 
@@ -79,7 +83,7 @@ export function reduce(state, event) {
         screen: 'login', overlay: null, banner: false, details: false, exitArmed: false, digits: '',
         currentId: null, pendingId: null, previousId: null, cursorId: null,
         favorites: [], profiles: [], profileId: null, mustPickProfile: false, audio: NO_AUDIO, subtitles: NO_AUDIO, update: null, sleepMinutes: 0,
-        archive: null, archivePaused: false,
+        archive: null, archivePaused: false, radio: null, radioStations: null,
       });
       recomputeLists(s);
       break;
@@ -108,7 +112,7 @@ export function reduce(state, event) {
       Object.assign(s, {
         profileId: String(event.id), mustPickProfile: false, overlay: null,
         currentId: null, pendingId: null, previousId: null, cursorId: null, audio: NO_AUDIO, subtitles: NO_AUDIO,
-        archive: null, archivePaused: false,
+        archive: null, archivePaused: false, radio: null,
       });
       break;
     case 'audioTracks':
@@ -126,6 +130,7 @@ export function reduce(state, event) {
       s.pendingId = null;
       s.archive = null;
       s.archivePaused = false;
+      s.radio = null;
       s.audio = NO_AUDIO;
       s.subtitles = NO_AUDIO;
       fx.push({ type: 'play', id: s.currentId });
@@ -143,6 +148,10 @@ export function reduce(state, event) {
       break;
     case 'archiveStart':
       if (s.screen === 'watch' && event.programme) startArchive(s, event, fx);
+      break;
+    case 'radioStations':
+      s.radioStations = (event.stations || []).map((st) => ({ id: String(st.id), title: String(st.title || ''), group: String(st.group || '') }));
+      s.radioIndex = clamp(s.radioIndex, 0, Math.max(0, s.radioStations.length - 1));
       break;
     case 'archiveEnded':
       leaveArchive(s, fx);
@@ -192,7 +201,7 @@ function onKey(s, key, fx) {
   // A slow press is still a press: only the watch screen (no digits typed) and the channel list give a held OK its own meaning.
   if (key === 'okLong' && (s.digits || (s.overlay && s.overlay !== 'channels'))) key = 'ok';
   // Back leaves the app (pressed twice) from the watch screen and from a profile pick that cannot be skipped.
-  const exitable = !s.digits && (!s.overlay || (s.overlay === 'profiles' && s.mustPickProfile)) && !(s.archive && !s.overlay);
+  const exitable = !s.digits && (!s.overlay || (s.overlay === 'profiles' && s.mustPickProfile)) && !((s.archive || s.radio) && !s.overlay);
   if (key === 'back' && exitable) {
     armExit(s, fx);
     return;
@@ -229,6 +238,9 @@ function onKey(s, key, fx) {
       break;
     case 'sleep':
       onSleepKey(s, fx);
+      break;
+    case 'radio':
+      onRadioListKey(s, key, fx);
       break;
     case 'grid':
       if (key === 'back') s.overlay = null;

@@ -4,6 +4,7 @@ export const FILTER_ALL = 'all';
 export const FILTER_FAV = 'fav';
 export const RAIL_SETTINGS = 'settings';
 export const RAIL_GUIDE = 'guide';
+export const RAIL_RADIO = 'radio';
 
 // What navigation keeps of a channel. Channels come sorted by number (channels.js); one without a number is
 // numbered by its position.
@@ -42,6 +43,7 @@ export function railItems(catalog, { hideHomeOnly }) {
   const sorted = [...cats.values()].sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name));
   return [
     { key: RAIL_GUIDE, label: 'Przewodnik' },
+    { key: RAIL_RADIO, label: 'Radio' },
     { key: FILTER_ALL, label: 'Wszystkie' },
     { key: FILTER_FAV, label: 'Ulubione' },
     ...sorted.map((k) => ({ key: `cat:${k.id}`, label: k.name })),

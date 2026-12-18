@@ -4,6 +4,7 @@ import { createApi, AuthError, ApiError } from './api.js';
 import { playableChannels, startChannel } from './channels.js';
 import { parseEpg, mergeEpg, pruneEpg, daySchedule, nowNext } from './epg.js';
 import { archiveSource, archiveProductId, inArchive, ARCHIVE_MS } from './archive.js';
+import { parseStations, listOf, RADIO_ROW } from './radio.js';
 import { initialState, reduce } from './nav.js';
 import { optionsRows, settingsRows } from './nav/menus.js';
 import { listenKeys } from './keys.js';
@@ -29,6 +30,10 @@ const EPG_RETRY_MAX_MS = 5 * 60 * 1000;
 const CLOCK_MS = 60 * 1000;
 const ARCHIVE_CLOCK_MS = 1000;
 const NOT_IN_ARCHIVE = 'Tej audycji nie ma w archiwum';
+const RADIO_FAILED = 'Nie udało się włączyć stacji';
+const RADIO_LIST_FAILED = 'Nie udało się pobrać listy stacji';
+const RADIO_PAGE = 50;
+const RADIO_MAX_PAGES = 10;
 const WATCHDOG_MS = 5000;
 const STALL_MS = 20_000;
 const CHANNELS_RETRY_MAX_AGE_MS = 60_000;
@@ -49,7 +54,7 @@ const dayKey = (channelId, fromS) => `${channelId}@${fromS}`;
 const el = (id) => document.getElementById(id);
 const video = el('video');
 const els = Object.fromEntries(
-  ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits'].map((id) => [id, el(id)]),
+  ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits', 'radio'].map((id) => [id, el(id)]),
 );
 // The service's hosts and client header live in web/provider.json, served from the page's own origin.
 const provider = await (await fetch('provider.json')).json();
@@ -165,6 +170,9 @@ function hideLogin() {
 
 let grid = null; // the Przewodnik's cursor and window (grid.js), while it is open
 let archiveResume = null; // { id, pos }: where an archived programme stopped when its stream failed
+const radioAudio = new Audio();
+let radioById = new Map(); // station id → { id, title, group, logo, uri }
+let radioFetch = null;
 const pastDays = new Map(); // local midnight (s) → its EPG request, for the days before today in the Przewodnik
 
 // What each effect of the reducer does here.
@@ -208,6 +216,8 @@ const EFFECTS = {
     player.seekBy(fx.seconds);
     render();
   },
+  loadRadio: () => loadRadio(),
+  playRadio: (fx) => playRadio(fx.id),
   startOver(fx) {
     const nowMs = Date.now();
     const { now } = nowNext(epg.get(String(fx.id)), nowMs);
@@ -289,8 +299,62 @@ async function loadAbout() {
   render();
 }
 
+// The pages of a catalogue list, RADIO_PAGE at a time.
+async function allPages(fetchPage) {
+  const out = [];
+  for (let page = 0; page < RADIO_MAX_PAGES; page++) {
+    const list = listOf(await fetchPage(page * RADIO_PAGE, RADIO_PAGE));
+    out.push(...list);
+    if (list.length < RADIO_PAGE) break;
+  }
+  return out;
+}
+
+function loadRadio() {
+  if (radioFetch) return;
+  const mine = session;
+  radioFetch = (async () => {
+    const rows = await allPages((start, count) => api.vodRows(RADIO_ROW, start, count));
+    const groups = [];
+    for (const row of rows) groups.push({ title: row.title, items: await allPages((start, count) => api.vodItems(String(row.id), start, count)) });
+    return parseStations(groups);
+  })();
+  radioFetch.then((stations) => {
+    if (mine !== session) return;
+    radioById = new Map(stations.map((st) => [st.id, st]));
+    dispatch({ type: 'radioStations', stations });
+  }, (err) => {
+    radioFetch = null;
+    if (mine !== session) return;
+    if (err instanceof AuthError) onAuthLost();
+    else showToast(el('toast'), RADIO_LIST_FAILED);
+  });
+}
+
+function stopRadio() {
+  if (!radioAudio.src) return;
+  radioAudio.pause();
+  radioAudio.removeAttribute('src');
+  radioAudio.load();
+}
+
+function playRadio(id) {
+  const station = radioById.get(String(id));
+  if (!station || paused) return;
+  stopPlayback(); // the TV picture stops while a station plays
+  failure = null;
+  radioAudio.src = station.uri;
+  radioAudio.play()?.catch?.(() => {}); // a failure arrives as the 'error' event
+  render();
+}
+
+radioAudio.addEventListener('error', () => {
+  if (radioAudio.getAttribute('src') && state.radio) showToast(el('toast'), RADIO_FAILED);
+});
+
 async function playChannel(id, attempt = 0) {
   if (paused) return; // resume plays state.currentId
+  stopRadio();
   const channel = byId.get(String(id));
   if (!channel) return;
   const token = ++playToken;
@@ -409,7 +473,7 @@ async function recover(kind, id, token, attempt, error) {
 }
 
 function onPlaybackError(detail) {
-  if (!detail || !watching || paused || state.currentId === null) return;
+  if (!detail || !watching || paused || state.currentId === null || state.radio) return;
   const kind = classifyError(detail);
   if (kind === 'offline') showToast(el('toast'), OFFLINE_MESSAGE);
   if (loadingNow) {
@@ -434,6 +498,7 @@ function checkStall() {
   if (!watching || paused || resuming || state.currentId === null || loadingNow || recovering) return;
   if (state.mustPickProfile) return; // playback is stopped until a profile is chosen
   if (state.archive && state.archivePaused) return;
+  if (state.radio) return;
   if (failure && failure.id === state.currentId) return;
   if (performance.now() - lastProgressAt <= STALL_MS) return;
   const error = lastError && errorToken === playToken ? lastError : undefined;
@@ -458,6 +523,8 @@ function dropSession() {
   dayFetch = null;
   pastDays.clear();
   archiveResume = null;
+  radioFetch = null;
+  stopRadio();
   stopPlayback();
 }
 
@@ -694,7 +761,7 @@ function loadPastDay(fromMs) {
 
 function render() {
   const archiveClock = state.archive ? player.position() : null;
-  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock });
+  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock, radioById });
 }
 
 listenKeys(document, { isLogin: () => state.screen === 'login', onKey: (key) => dispatch({ type: 'key', key }) });
@@ -736,6 +803,7 @@ window.tv = {
     phoneLogin.stop({ graceful: false });
     paused = true;
     if (state.archive && video.currentTime > 0) archiveResume = { id: state.archive.id, pos: video.currentTime }; // resume plays on from here
+    stopRadio();
     stopPlayback();
     clearTimeout(epgRetry);
     epgRetry = null;
@@ -763,7 +831,8 @@ window.tv = {
       if (paused || !watching || mine !== session) return;
       if (token !== playToken) return; // a zap during the refresh already started a channel
     }
-    if (state.currentId !== null && byId.has(state.currentId)) playChannel(state.currentId);
+    if (state.radio && radioById.has(state.radio)) playRadio(state.radio);
+    else if (state.currentId !== null && byId.has(state.currentId)) playChannel(state.currentId);
     else startPlayback();
   },
 };

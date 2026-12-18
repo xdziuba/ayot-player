@@ -9,7 +9,7 @@ import { settingValues, settingsHtml, QUALITY_LABELS, KID_LOCK_TEXT } from '../w
 import { aboutHtml, logoutHtml, profilesHtml, LOGOUT_QUESTION } from '../web/js/ui/menus.js';
 import { EMPTY_FAVORITES } from '../web/js/ui/channelPanel.js';
 
-const NAMES = ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits'];
+const NAMES = ['login', 'banner', 'status', 'panel', 'schedule', 'rail', 'options', 'grid', 'menu', 'digits', 'radio'];
 function fakeEl() {
   const classes = new Set();
   return { hidden: true, innerHTML: '', textContent: '', classes, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
@@ -207,4 +207,19 @@ test('the grid marks past programmes and those in the archive, and says what OK 
   assert.match(html, /class="g-cell is-cursor is-past"[^>]*>↺ Stare</);
   assert.match(html, /class="g-cell is-past"[^>]*>Bez</);
   assert.match(html, /OK: oglądaj z archiwum/);
+});
+
+test('radio: the station list with group names, the playing mark, and the station screen instead of the banner', () => {
+  const stations = [{ id: 's1', title: 'RMF <FM>', group: 'Główne' }, { id: 's2', title: 'ZET', group: 'Główne' }, { id: 's3', title: 'Łódź', group: 'Lokalne' }];
+  const s = stateAfter({ type: 'radioStations', stations });
+  const list = draw({ ...s, overlay: 'radio', radioIndex: 2, radio: 's1' }).menu.innerHTML;
+  assert.equal(list.split('m-group').length - 1, 2);
+  assert.match(list, /RMF &lt;FM&gt;<\/span><span class="m-value">♪/);
+  assert.match(list, /class="m-row is-cursor"><span class="m-label">Łódź/);
+  assert.match(draw({ ...s, overlay: 'radio', radioStations: null }).menu.innerHTML, /Wczytywanie stacji/);
+  const radioById = new Map([['s1', { id: 's1', title: 'RMF FM', group: 'Główne', logo: 'https://img/1.png' }]]);
+  const els = draw({ ...s, radio: 's1', banner: true }, { radioById });
+  assert.equal(els.radio.hidden, false);
+  assert.match(els.radio.innerHTML, /<img class="ra-logo" src="https:\/\/img\/1.png"/);
+  assert.equal(els.banner.hidden, true);
 });

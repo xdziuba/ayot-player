@@ -6,7 +6,7 @@ export const PANEL_IDLE_MS = 15000;
 export const EXIT_WINDOW_MS = 2000;
 export const EXIT_HINT = 'Naciśnij ponownie, aby wyjść';
 // Overlays that close by themselves after PANEL_IDLE_MS without a key.
-export const PANEL_OVERLAYS = new Set(['channels', 'schedule', 'rail', 'options']);
+export const PANEL_OVERLAYS = new Set(['channels', 'schedule', 'rail', 'options', 'radio']);
 export const NO_AUDIO = Object.freeze({ langs: [], current: '' });
 
 export const timer = (name, ms) => ({ type: 'timer', name, ms });
@@ -27,7 +27,15 @@ export function showBanner(s, fx, details) {
 
 // Makes `id` the playing channel; the one playing before becomes the previous channel.
 export function setCurrent(s, id, fx) {
-  if (id === null || id === s.currentId) return;
+  if (id === null) return;
+  if (id === s.currentId) {
+    if (s.radio) {
+      s.radio = null; // back to the TV
+      fx.push({ type: 'play', id });
+    }
+    return;
+  }
+  s.radio = null;
   s.archive = null; // another channel plays live
   s.archivePaused = false;
   s.previousId = s.currentId;
@@ -87,6 +95,10 @@ export function openChannels(s, fx) {
 // Closes the panel. Leaving the rail without choosing keeps the filter that was in effect before it.
 export function closePanel(s) {
   if (s.overlay === 'rail') s.filter = s.railFrom;
+  if (s.overlay === 'radio') {
+    s.overlay = null;
+    return;
+  }
   s.overlay = null;
   recomputeLists(s);
 }

@@ -3,6 +3,7 @@ import { stepIn, idByNumber } from '../filters.js';
 import { timer, showBanner, commitZap, switchTo, openChannels, goPrevious, openGrid } from './common.js';
 import { openOptions } from './menus.js';
 import { onArchiveKey } from './archive.js';
+import { onRadioKey } from './radio.js';
 
 export const ZAP_DELAY_MS = 600;
 export const DIGITS_MS = 2000;
@@ -23,6 +24,10 @@ export function onWatchKey(s, key, fx) {
     }
     s.digits = '';
     if (key === 'back') return;
+  }
+  if (s.radio) {
+    onRadioKey(s, key, fx);
+    return;
   }
   if (s.archive && onArchiveKey(s, key, fx)) return;
   switch (key) {

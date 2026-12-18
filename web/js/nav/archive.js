@@ -8,6 +8,7 @@ export function startArchive(s, event, fx) {
   const p = event.programme;
   s.overlay = null;
   s.pendingId = null;
+  s.radio = null;
   if (id !== s.currentId) setCurrent(s, id, fx); // clears the archive of the channel before: set below
   else fx.push({ type: 'play', id });
   s.archive = { channelId: id, id: String(p.id), title: p.title || '', start: p.start, end: p.end };
