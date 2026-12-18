@@ -9,9 +9,10 @@ export function iconUrl(icon) {
   return /^https?:\/\//.test(icon || '') ? icon : '';
 }
 
+// The channel's logo on a tile of one size (an empty tile without a logo, so the rows line up).
 export function logo(channel) {
   const url = iconUrl(channel.icon);
-  return url ? `<img class="logo" src="${esc(url)}" alt="">` : '';
+  return `<span class="logo">${url ? `<img src="${esc(url)}" alt="">` : ''}</span>`;
 }
 
 // Index range [from, to) of `rows` items that keeps `cursor` near the middle.

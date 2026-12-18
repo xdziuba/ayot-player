@@ -51,10 +51,13 @@ test('the status shows only over the channel that failed', () => {
   assert.equal(draw(stateAfter(), { failure: { id: 'b', message: 'x' } }).status.hidden, true);
 });
 
-test('the channel list marks favourites and has no rail', () => {
+test('the channel list marks favourites; beside it the menu as a strip of icons', () => {
   const els = draw(stateAfter({ type: 'favorites', ids: ['b'] }, key('ok')));
-  assert.deepEqual(shown(els), ['panel']);
+  assert.deepEqual(shown(els), ['panel', 'rail']);
   assert.ok(!els.panel.classes.has('with-rail'));
+  assert.ok(els.rail.classes.has('is-collapsed'));
+  assert.match(els.rail.innerHTML, /<div class="rail-item is-active"><svg class="i i-all"/);
+  assert.doesNotMatch(els.rail.innerHTML, /is-cursor|Wszystkie/, 'icons only, no cursor');
   assert.match(els.panel.innerHTML, /<div class="p-title"><span>Wszystkie<\/span><span class="p-clock">\d\d:\d\d<\/span><\/div>/);
   assert.match(els.panel.innerHTML, /r-fav/);
   assert.match(els.panel.innerHTML, /r-home/);
@@ -64,6 +67,7 @@ test('the rail shows beside the list with the filters, the categories and Ustawi
   const els = draw(stateAfter(key('ok'), key('left')));
   assert.deepEqual(shown(els), ['panel', 'rail']);
   assert.ok(els.panel.classes.has('with-rail'));
+  assert.ok(!els.rail.classes.has('is-collapsed'));
   assert.match(els.rail.innerHTML, /Wszystkie[\s\S]*Ulubione[\s\S]*Sport[\s\S]*Ustawienia/);
 });
 
@@ -132,8 +136,12 @@ test('railHtml separates the groups and marks the cursor and the chosen filter',
   const items = [{ key: 'all', label: 'Wszystkie' }, { key: 'fav', label: 'Ulubione' }, { key: 'cat:13', label: 'Sport' }, { key: 'guide', label: 'Przewodnik' }, { key: 'settings', label: 'Ustawienia' }];
   const html = railHtml({ items, index: 1, committed: 'all' });
   assert.equal(html.split('<div class="rail-sep"></div>').length - 1, 2);
-  assert.match(html, /<div class="rail-item is-active">Wszystkie<\/div>/);
-  assert.match(html, /<div class="rail-item is-cursor">Ulubione<\/div>/);
+  assert.match(html, /<div class="rail-item is-active"><svg class="i i-all"[^]*?<span class="ri-label">Wszystkie<\/span><\/div>/);
+  assert.match(html, /<div class="rail-item is-cursor"><svg class="i i-star"[^]*?<span class="ri-label">Ulubione<\/span><\/div>/);
+  assert.match(html, /<span class="ri-gap"><\/span><span class="ri-label">Sport/, 'a category has no icon of its own');
+  const strip = railHtml({ items, index: -1, committed: 'cat:13', collapsed: true });
+  assert.match(strip, /<div class="rail-item is-active"><svg class="i i-categories"/, 'the categories as one icon');
+  assert.doesNotMatch(strip, /Sport|ri-label/);
   assert.equal(railHtml({ items: [items[0], items[1], items[3], items[4]], index: 0, committed: 'all' }).split('rail-sep').length - 1, 1);
 });
 
@@ -177,17 +185,20 @@ test('the grid draws the channels, the programmes, the cursor and the chosen pro
 });
 
 test('the channel list says what Left and Right do; not while the rail is open', () => {
-  assert.match(draw(stateAfter(key('ok'))).panel.innerHTML, /<div class="p-hint">◄ Menu i przewodnik · ► Program kanału<\/div>/);
+  const hint = draw(stateAfter(key('ok'))).panel.innerHTML.split('<div class="p-hint">')[1];
+  assert.match(hint, /i-left[^]*<span>Menu<\/span>[^]*i-right[^]*<span>Program<\/span>[^]*OK<\/span><span>przytrzymaj: ulubione<\/span>/);
   assert.doesNotMatch(draw(stateAfter(key('ok'), key('left'))).panel.innerHTML, /p-hint/);
 });
 
 test('the banner of an archived programme: its air time, the position in it, pause and the keys', () => {
   const s = stateAfter({ type: 'archiveStart', id: 'a', programme: { id: '9', title: '<Wydarzenia>', start: 0, end: 900000 } }, { type: 'archivePaused', paused: true });
   const html = draw(s, { archiveClock: { pos: 125, duration: 900, paused: true } }).banner.innerHTML;
-  assert.match(html, /<span class="b-arch">Archiwum<\/span>/);
+  assert.match(html, /<span class="b-arch"><svg class="i i-archive"[^]*?<\/svg>Archiwum<\/span>/);
   assert.match(html, /&lt;Wydarzenia&gt;/);
   assert.match(html, /width:14%/);
-  assert.match(html, /⏸ Pauza · 2:05 \/ 15:00 · OK pauza/);
+  assert.match(html, /i-pause[^]*Pauza[^]*2:05 \/ 15:00/);
+  assert.match(html, /OK<\/span><span>Wznów<\/span>[^]*<span>30 s<\/span>[^]*<span>Na żywo<\/span>/);
+  assert.match(draw({ ...s, archivePaused: false }, { archiveClock: { pos: 1, duration: 900, paused: false } }).banner.innerHTML, /i-play[^]*OK<\/span><span>Pauza<\/span>/);
   assert.doesNotMatch(draw(stateAfter()).banner.innerHTML, /Archiwum/);
 });
 

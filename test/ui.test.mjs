@@ -79,21 +79,23 @@ test('panelHtml shows the title and marks favourites and channels limited to the
   const html = panelHtml({ channels, cursorId: '1', currentId: '1', epg: new Map(), nowMs: 0, title: 'Ulubione', favorites: new Set(['2']) });
   assert.match(html, /^<div class="p-title"><span>Ulubione<\/span><span class="p-clock">\d\d:\d\d<\/span><\/div>/);
   const [a, b] = html.split('<div class="row').slice(1);
-  assert.match(a, /<span class="r-home">⌂<\/span>/);
+  assert.match(a, /<svg class="i i-home r-home"/);
+  assert.match(a, /<svg class="i i-play r-play"/, 'the channel playing');
   assert.doesNotMatch(a, /r-fav/);
-  assert.match(b, /<span class="r-fav">★<\/span>/);
+  assert.match(b, /<svg class="i i-starFill r-fav"/);
+  assert.doesNotMatch(b, /r-play/);
   assert.doesNotMatch(b, /r-home/);
 });
 
 test('panelHtml explains an empty list', () => {
-  assert.equal(PANEL_ROWS, 8);
+  assert.equal(PANEL_ROWS, 7);
   const html = panelHtml({ channels: [], cursorId: null, currentId: null, epg: new Map(), nowMs: 0, title: 'Ulubione', emptyText: EMPTY_FAVORITES });
   assert.ok(html.includes('<div class="p-empty">Przytrzymaj OK na kanale, aby dodać go do ulubionych</div>'));
 });
 
 test('bannerHtml marks a favourite and a channel limited to the operator network', () => {
   const html = bannerHtml({ channel: { ...channel, homeOnly: true }, now: null, next: null, nowMs: 0, withDescription: false, favorite: true });
-  assert.match(html, /<span class="b-home">⌂<\/span>/);
-  assert.match(html, /<span class="b-fav">★<\/span>/);
+  assert.match(html, /<svg class="i i-home b-home"/);
+  assert.match(html, /<svg class="i i-starFill b-fav"/);
   assert.doesNotMatch(bannerHtml({ channel, now: null, next: null, nowMs: 0, withDescription: false }), /b-home|b-fav/);
 });

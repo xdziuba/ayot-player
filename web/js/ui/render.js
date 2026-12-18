@@ -46,8 +46,10 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
 
   const items = railItems(s.catalog, s);
   const onRail = s.overlay === 'rail';
+  const listed = watch && PANEL_VIEWS.has(s.overlay);
   els.panel.classList.toggle('with-rail', onRail);
-  draw(els.panel, watch && PANEL_VIEWS.has(s.overlay), () => panelHtml({
+  els.rail.classList.toggle('is-collapsed', !onRail);
+  draw(els.panel, listed, () => panelHtml({
     channels: s.channelIds.map((id) => byId.get(id)).filter(Boolean),
     cursorId: onRail ? null : s.cursorId,
     currentId: s.currentId,
@@ -59,7 +61,10 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
   }));
   draw(els.schedule, watch && s.overlay === 'schedule',
     () => scheduleHtml({ channel: byId.get(s.cursorId), items: scheduleItems, index: s.scheduleIndex }));
-  draw(els.rail, watch && onRail, () => railHtml({ items, index: s.railIndex, committed: s.railFrom }));
+  // Beside the list a strip of icons; Left opens it into the rail.
+  draw(els.rail, listed, () => (onRail
+    ? railHtml({ items, index: s.railIndex, committed: s.railFrom })
+    : railHtml({ items, index: -1, committed: s.activeFilter, collapsed: true })));
   draw(els.options, watch && s.overlay === 'options', () => optionsHtml({
     rows: optionsRows(s),
     index: s.menuIndex,
