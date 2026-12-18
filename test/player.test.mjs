@@ -21,7 +21,8 @@ function fakeShaka() {
       configure(config) { this.configs.push(config); }
       getNetworkingEngine() { return { registerRequestFilter: (f) => this.filters.push(f) }; }
       addEventListener(name, f) { this.onError = f; }
-      async load(uri) { this.loads.push(uri); }
+      async load(uri, startTime) { this.loads.push(uri); this.startTime = startTime; }
+      seekRange() { return this.range || { start: 0, end: 0 }; }
       async unload() { this.unloaded = true; }
       getVariantTracks() { return this.variantTracks; }
       getAudioLanguagesAndRoles() { return this.audioLangs || []; }
@@ -292,4 +293,24 @@ test('subtitles: shown on play only in a language the stream has; switched and h
   player.selectText('');
   assert.equal(player.currentText(), '');
   assert.deepEqual(player.textLanguages(), ['pl', 'en']);
+});
+
+test('the archive: play() from a start time, seeking inside the recording, pause and the position', async () => {
+  const shaka = fakeShaka();
+  const v = { currentTime: 0, paused: false, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } };
+  const player = createPlayer({ shaka, video: v, api: { preAuth: async () => null, sessionToken: () => 's', profileId: () => 1 } });
+  await player.play(clearChannel, { startTime: 120 });
+  const p = shaka.instances[0];
+  assert.equal(p.startTime, 120);
+  p.range = { start: 10, end: 610 };
+  v.currentTime = 100;
+  player.seekBy(30);
+  assert.equal(v.currentTime, 130);
+  player.seekBy(-500);
+  assert.equal(v.currentTime, 10, 'not before the recording');
+  player.seekBy(9999);
+  assert.equal(v.currentTime, 609, 'not past its end');
+  assert.deepEqual(player.position(), { pos: 599, duration: 600, paused: false });
+  assert.equal(player.togglePause(), true);
+  assert.equal(player.togglePause(), false);
 });

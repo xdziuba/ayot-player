@@ -1,7 +1,16 @@
 import { esc, logo } from './dom.js';
 import { formatTime } from '../epg.js';
+import { inArchive } from '../archive.js';
 
 const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+
+// What OK does on the chosen programme.
+function hint(p, nowMs) {
+  if (p.start <= nowMs && nowMs < p.end) return '<span class="g-hint">OK: oglądaj</span>';
+  if (p.end <= nowMs && inArchive(p, nowMs)) return '<span class="g-hint">OK: oglądaj z archiwum</span>';
+  if (p.end <= nowMs) return '<span class="g-hint">Brak w archiwum</span>';
+  return '';
+}
 
 // view: gridView(); byId: channel id -> channel; nowMs: the clock.
 export function gridHtml({ view, byId, nowMs }) {
@@ -17,13 +26,13 @@ export function gridHtml({ view, byId, nowMs }) {
     const name = c ? `<span class="g-lcn">${c.lcn}</span>${logo(c)}<span class="g-name">${esc(c.name)}</span>` : '';
     const cells = r.empty
       ? `<span class="g-cell g-none${r.cursor ? ' is-cursor' : ''}" style="left:0;width:100%">Brak informacji o programie</span>`
-      : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${esc(x.programme.title)}</span>`).join('');
+      : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}${x.past ? ' is-past' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${x.archive ? '↺ ' : ''}${esc(x.programme.title)}</span>`).join('');
     return `<div class="g-row${r.cursor ? ' is-row' : ''}"><span class="g-names">${name}</span><span class="g-track">${cells}${nowLine}</span></div>`;
   }).join('');
   const p = view.selected;
   const text = p && (p.short || p.description);
   const foot = p
-    ? `<div class="g-foot"><div class="g-sel"><span class="g-time">${formatTime(p.start)}–${formatTime(p.end)}</span> ${esc(p.title)}</div>${text ? `<div class="g-desc">${esc(text)}</div>` : ''}</div>`
+    ? `<div class="g-foot"><div class="g-sel"><span class="g-time">${formatTime(p.start)}–${formatTime(p.end)}</span> ${esc(p.title)}${hint(p, nowMs)}</div>${text ? `<div class="g-desc">${esc(text)}</div>` : ''}</div>`
     : '<div class="g-foot"></div>';
   return head + ruler + rows + foot;
 }

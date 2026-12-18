@@ -7,6 +7,7 @@ import { onChannelsKey, onScheduleKey, onRailKey } from './nav/panel.js';
 import { optionsRows, onOptionsKey, onSettingsKey, onAboutKey, onLogoutKey, onProfilesKey } from './nav/menus.js';
 import { offerUpdate, onUpdateKey, onUpdateProgress, onUpdateResult } from './nav/update.js';
 import { onSleepTimer, onSleepKey } from './nav/sleep.js';
+import { startArchive, leaveArchive } from './nav/archive.js';
 
 export { BANNER_MS, PANEL_IDLE_MS, EXIT_WINDOW_MS, EXIT_HINT } from './nav/common.js';
 export { ZAP_DELAY_MS, DIGITS_MS, MAX_DIGITS } from './nav/watch.js';
@@ -54,6 +55,8 @@ export function initialState() {
     autostart: { supported: false, on: false },
     sleepMinutes: 0, // the sleep timer, 0 = off; not kept between runs
     update: null, // { version, notes, url, size, phase: 'offer' | 'download' | 'error', button, scroll, percent }
+    archive: null, // { channelId, id, title, start, end }: the programme playing from the archive instead of live
+    archivePaused: false,
   };
 }
 
@@ -76,6 +79,7 @@ export function reduce(state, event) {
         screen: 'login', overlay: null, banner: false, details: false, exitArmed: false, digits: '',
         currentId: null, pendingId: null, previousId: null, cursorId: null,
         favorites: [], profiles: [], profileId: null, mustPickProfile: false, audio: NO_AUDIO, subtitles: NO_AUDIO, update: null, sleepMinutes: 0,
+        archive: null, archivePaused: false,
       });
       recomputeLists(s);
       break;
@@ -104,6 +108,7 @@ export function reduce(state, event) {
       Object.assign(s, {
         profileId: String(event.id), mustPickProfile: false, overlay: null,
         currentId: null, pendingId: null, previousId: null, cursorId: null, audio: NO_AUDIO, subtitles: NO_AUDIO,
+        archive: null, archivePaused: false,
       });
       break;
     case 'audioTracks':
@@ -119,6 +124,8 @@ export function reduce(state, event) {
     case 'start':
       s.currentId = String(event.id);
       s.pendingId = null;
+      s.archive = null;
+      s.archivePaused = false;
       s.audio = NO_AUDIO;
       s.subtitles = NO_AUDIO;
       fx.push({ type: 'play', id: s.currentId });
@@ -133,6 +140,16 @@ export function reduce(state, event) {
       s.overlay = null;
       setCurrent(s, String(event.id), fx);
       showBanner(s, fx, false);
+      break;
+    case 'archiveStart':
+      if (s.screen === 'watch' && event.programme) startArchive(s, event, fx);
+      break;
+    case 'archiveEnded':
+      leaveArchive(s, fx);
+      break;
+    case 'archivePaused':
+      s.archivePaused = Boolean(event.paused) && Boolean(s.archive);
+      if (s.archive) showBanner(s, fx, false);
       break;
     case 'updateFound':
       offerUpdate(s, event.release);
@@ -175,7 +192,7 @@ function onKey(s, key, fx) {
   // A slow press is still a press: only the watch screen (no digits typed) and the channel list give a held OK its own meaning.
   if (key === 'okLong' && (s.digits || (s.overlay && s.overlay !== 'channels'))) key = 'ok';
   // Back leaves the app (pressed twice) from the watch screen and from a profile pick that cannot be skipped.
-  const exitable = !s.digits && (!s.overlay || (s.overlay === 'profiles' && s.mustPickProfile));
+  const exitable = !s.digits && (!s.overlay || (s.overlay === 'profiles' && s.mustPickProfile)) && !(s.archive && !s.overlay);
   if (key === 'back' && exitable) {
     armExit(s, fx);
     return;

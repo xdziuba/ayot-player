@@ -284,3 +284,14 @@ test('unmarkFavorite resolves on an empty 200 body; a non-2xx answer still rejec
   await assert.rejects(bad.api.markFavorite('5', '12'), ApiError);
   await assert.rejects(bad.api.unmarkFavorite('5', '12'), ApiError);
 });
+
+test("preAuth asks for the channel's token type (the archive: CUTV); playback asks where a product plays", async () => {
+  const { api, server } = setup(() => [200, { uri: 'https://cdn/a.mpd' }]);
+  await api.preAuth({ preAuthTokenUri: 'https://drm.example/preauth', drmId: 'd1', preAuthType: 'CUTV' });
+  assert.equal(server.calls[0].url, 'https://drm.example/preauth?cid=d1&type=CUTV');
+  const r = await api.playback('cutv:5', 'cutv');
+  assert.equal(server.calls[1].url, API_BASE + 'playbackUrl');
+  assert.equal(server.calls[1].method, 'POST');
+  assert.deepEqual(server.calls[1].body, { productId: 'cutv:5', productType: 'cutv' });
+  assert.equal(r.uri, 'https://cdn/a.mpd');
+});

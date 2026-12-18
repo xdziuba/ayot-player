@@ -1,5 +1,5 @@
-// Pure helpers turning the service's EPG rows ({channelId, programs:[{i,s,e,n,sd,d}]}) into programmes.
-// s = start in epoch seconds, e = duration in minutes.
+// Pure helpers turning the service's EPG rows ({channelId, programs:[{i,s,e,n,sd,d,c}]}) into programmes.
+// s = start in epoch seconds, e = duration in minutes, c = 1 when the programme is in the archive.
 
 export function parseEpg(rows) {
   const byChannel = new Map();
@@ -14,6 +14,7 @@ export function parseEpg(rows) {
         title: p.n || '',
         short: p.sd || '',
         description: p.d || '',
+        catchup: p.c === 1,
       }))
       .sort((a, b) => a.start - b.start);
     byChannel.set(String(row.channelId), programs);

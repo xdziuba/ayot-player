@@ -5,7 +5,8 @@ import { canSwitchProfile } from '../profiles.js';
 import { cycleSleep } from './sleep.js';
 import { timer, clamp, commitZap, goPrevious, recomputeLists, PANEL_IDLE_MS } from './common.js';
 
-// Rows of the options window: the previous channel (when there is one), audio (two tracks or more), subtitles (any), favourite, sleep timer.
+// Rows of the options window: the previous channel (when there is one), audio (two tracks or more), subtitles (any),
+// favourite, sleep timer, the live programme from its start (main.js checks that the archive has it).
 export function optionsRows(s) {
   return [
     s.previousId !== null && s.catalog.some((c) => c.id === s.previousId) ? 'previous' : null,
@@ -13,6 +14,7 @@ export function optionsRows(s) {
     s.subtitles.langs.length >= 1 ? 'subtitles' : null,
     s.currentId !== null ? 'favorite' : null,
     'sleep',
+    s.currentId !== null && !s.archive ? 'startOver' : null,
   ].filter(Boolean);
 }
 
@@ -72,6 +74,9 @@ export function onOptionsKey(s, key, fx) {
         cycleSleep(s, 1, fx);
       } else if (row === 'favorite') {
         fx.push({ type: 'toggleFavorite', id: s.currentId });
+        s.overlay = null;
+      } else if (row === 'startOver') {
+        fx.push({ type: 'startOver', id: s.currentId });
         s.overlay = null;
       }
       break;

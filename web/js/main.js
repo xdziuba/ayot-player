@@ -2,7 +2,8 @@
 import { createStore } from './storage.js';
 import { createApi, AuthError, ApiError } from './api.js';
 import { playableChannels, startChannel } from './channels.js';
-import { parseEpg, mergeEpg, pruneEpg, daySchedule } from './epg.js';
+import { parseEpg, mergeEpg, pruneEpg, daySchedule, nowNext } from './epg.js';
+import { archiveSource, archiveProductId, inArchive, ARCHIVE_MS } from './archive.js';
 import { initialState, reduce } from './nav.js';
 import { optionsRows, settingsRows } from './nav/menus.js';
 import { listenKeys } from './keys.js';
@@ -26,6 +27,8 @@ const HOUR_S = 3600;
 const EPG_REFRESH_MS = 30 * 60 * 1000;
 const EPG_RETRY_MAX_MS = 5 * 60 * 1000;
 const CLOCK_MS = 60 * 1000;
+const ARCHIVE_CLOCK_MS = 1000;
+const NOT_IN_ARCHIVE = 'Tej audycji nie ma w archiwum';
 const WATCHDOG_MS = 5000;
 const STALL_MS = 20_000;
 const CHANNELS_RETRY_MAX_AGE_MS = 60_000;
@@ -161,6 +164,8 @@ function hideLogin() {
 }
 
 let grid = null; // the Przewodnik's cursor and window (grid.js), while it is open
+let archiveResume = null; // { id, pos }: where an archived programme stopped when its stream failed
+const pastDays = new Map(); // local midnight (s) → its EPG request, for the days before today in the Przewodnik
 
 // What each effect of the reducer does here.
 const EFFECTS = {
@@ -194,7 +199,20 @@ const EFFECTS = {
   gridKey(fx) {
     const r = gridKey(grid, fx.key, { channelIds: state.channelIds, epg, nowMs: Date.now() });
     grid = r.grid;
+    loadPastDay(grid.from);
     if (r.play) dispatch({ type: 'gridPlay', id: r.play });
+    if (r.archive) dispatch({ type: 'archiveStart', id: state.channelIds[grid.row], programme: r.archive });
+  },
+  archivePause: () => dispatch({ type: 'archivePaused', paused: player.togglePause() }),
+  archiveSeek(fx) {
+    player.seekBy(fx.seconds);
+    render();
+  },
+  startOver(fx) {
+    const nowMs = Date.now();
+    const { now } = nowNext(epg.get(String(fx.id)), nowMs);
+    if (inArchive(now, nowMs)) dispatch({ type: 'archiveStart', id: fx.id, programme: now });
+    else showToast(el('toast'), NOT_IN_ARCHIVE);
   },
   loadAbout: () => loadAbout(),
   checkUpdates: () => checkUpdatesNow(),
@@ -290,9 +308,21 @@ async function playChannel(id, attempt = 0) {
   }
   const hideLoading = showLoading(el('loading'), () => token === playToken);
   loadingNow = true;
+  const archive = state.archive && state.archive.channelId === channel.id ? state.archive : null;
   let started;
   try {
-    started = await player.play(channel, { audio: prefs.audio[channel.id] || '', subtitles: prefs.subtitles });
+    let source = channel;
+    let startTime;
+    if (archive) {
+      const playback = await api.playback(archiveProductId(archive), 'cutv');
+      if (token !== playToken) {
+        hideLoading();
+        return;
+      }
+      source = archiveSource(channel, playback);
+      if (archiveResume && archiveResume.id === archive.id) startTime = archiveResume.pos;
+    }
+    started = await player.play(source, { audio: prefs.audio[channel.id] || '', subtitles: prefs.subtitles, startTime });
   } catch (err) {
     hideLoading();
     if (token !== playToken) return;
@@ -326,6 +356,7 @@ function onLoadStart() {
 function onStarted() {
   if (loadedToken !== playToken || playingToken !== playToken) return;
   currentAttempt = 0;
+  archiveResume = null;
   store.lastChannelId = loadedId;
   dispatch({ type: 'audioTracks', langs: player.audioLanguages(), current: player.currentAudio() });
   dispatch({ type: 'textTracks', langs: player.textLanguages(), current: player.currentText() });
@@ -339,6 +370,7 @@ async function recover(kind, id, token, attempt, error) {
     return;
   }
   lastPlaybackError = errorSummary(kind, error, Date.now());
+  if (state.archive && video.currentTime > 0) archiveResume = { id: state.archive.id, pos: video.currentTime };
   // Stop the picture, so the banner of this channel never sits over another channel's video.
   player.stop();
   clearTimeout(recoverTimer);
@@ -401,6 +433,7 @@ function onPlaybackError(detail) {
 function checkStall() {
   if (!watching || paused || resuming || state.currentId === null || loadingNow || recovering) return;
   if (state.mustPickProfile) return; // playback is stopped until a profile is chosen
+  if (state.archive && state.archivePaused) return;
   if (failure && failure.id === state.currentId) return;
   if (performance.now() - lastProgressAt <= STALL_MS) return;
   const error = lastError && errorToken === playToken ? lastError : undefined;
@@ -423,6 +456,8 @@ function dropSession() {
   failure = null;
   channelsFetch = null;
   dayFetch = null;
+  pastDays.clear();
+  archiveResume = null;
   stopPlayback();
 }
 
@@ -605,7 +640,7 @@ async function refreshEpg() {
     const rows = await api.epg('all', nowS - 3 * HOUR_S, 9 * HOUR_S);
     if (mine !== session) return;
     mergeEpg(epg, parseEpg(playableRows(rows)));
-    pruneEpg(epg, Date.now() - 24 * HOUR_S * 1000);
+    pruneEpg(epg, Date.now() - ARCHIVE_MS - 24 * HOUR_S * 1000); // the Przewodnik reaches the archive's days
     epgOkAt = performance.now();
     epgRetryMs = NETWORK_RETRY_MS;
     clearTimeout(epgRetry);
@@ -639,8 +674,27 @@ async function loadSchedule(id) {
   dispatch({ type: 'scheduleReady', length: scheduleItems.length, nowIndex });
 }
 
+// The EPG of a local day before today that the Przewodnik's window reaches (today comes with ensureDay).
+function loadPastDay(fromMs) {
+  const d = new Date(fromMs);
+  d.setHours(0, 0, 0, 0);
+  const dayS = Math.floor(d.getTime() / 1000);
+  if (dayS >= midnightS() || pastDays.has(dayS)) return;
+  const mine = session;
+  const request = api.epg('all', dayS, 24 * HOUR_S).then((rows) => {
+    if (mine !== session) return;
+    mergeEpg(epg, parseEpg(playableRows(rows)));
+    render();
+  }, (err) => {
+    if (pastDays.get(dayS) === request) pastDays.delete(dayS); // the next move there tries again
+    if (err instanceof AuthError) onAuthLost();
+  });
+  pastDays.set(dayS, request);
+}
+
 function render() {
-  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid });
+  const archiveClock = state.archive ? player.position() : null;
+  renderView(els, { state, byId, epg, nowMs: Date.now(), failure, scheduleItems, about, grid, archiveClock });
 }
 
 listenKeys(document, { isLogin: () => state.screen === 'login', onKey: (key) => dispatch({ type: 'key', key }) });
@@ -653,6 +707,10 @@ video.addEventListener('playing', () => {
     onStarted();
   }
   prefetchDayOnce();
+});
+
+video.addEventListener('ended', () => {
+  if (state.archive) dispatch({ type: 'archiveEnded' });
 });
 
 video.addEventListener('timeupdate', () => {
@@ -677,6 +735,7 @@ window.tv = {
   onPause() {
     phoneLogin.stop({ graceful: false });
     paused = true;
+    if (state.archive && video.currentTime > 0) archiveResume = { id: state.archive.id, pos: video.currentTime }; // resume plays on from here
     stopPlayback();
     clearTimeout(epgRetry);
     epgRetry = null;
@@ -729,6 +788,7 @@ window.__tv = {
 
 setInterval(() => { if (watching && !paused) refreshEpg(); }, EPG_REFRESH_MS);
 setInterval(() => { if (watching && !paused) render(); }, CLOCK_MS);
+setInterval(() => { if (watching && !paused && state.archive && state.banner) render(); }, ARCHIVE_CLOCK_MS);
 setInterval(checkStall, WATCHDOG_MS);
 
 dispatch({ type: 'prefs', prefs });

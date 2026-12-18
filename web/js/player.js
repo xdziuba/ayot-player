@@ -84,7 +84,8 @@ export function createPlayer({ shaka, video, api, onError, onLoadStart }) {
     if (best && !best.active) p.selectVariantTrack(best, true);
   }
 
-  async function play(channel, { audio = '', subtitles = '' } = {}) {
+  // `startTime` (seconds into the stream) starts an archived programme where it stopped.
+  async function play(channel, { audio = '', subtitles = '', startTime } = {}) {
     const mine = ++seq;
     let p;
     let preAuth = null;
@@ -101,7 +102,7 @@ export function createPlayer({ shaka, video, api, onError, onLoadStart }) {
     p.configure({ drm: drmConfig(channel), preferredAudioLanguage: audio, ...qualityConfig(quality) });
     if (onLoadStart) onLoadStart(channel);
     try {
-      await p.load(channel.uri);
+      await p.load(channel.uri, startTime);
     } catch (err) {
       if (mine !== seq || (err && err.code === shaka.util.Error.Code.LOAD_INTERRUPTED)) return false;
       throw err;
@@ -170,5 +171,29 @@ export function createPlayer({ shaka, video, api, onError, onLoadStart }) {
     showText(instance, language);
   }
 
-  return { play, stop, tracks, setQuality, audioLanguages, currentAudio, selectAudio, textLanguages, currentText, selectText };
+  // The archive's controls. The seekable range is the programme's recording (live streams: their time-shift window).
+  function range() {
+    const r = instance ? instance.seekRange() : null;
+    return r && Number.isFinite(r.start) && Number.isFinite(r.end) ? r : { start: 0, end: 0 };
+  }
+
+  function seekBy(seconds) {
+    const { start, end } = range();
+    video.currentTime = Math.min(Math.max(video.currentTime + seconds, start), Math.max(start, end - 1));
+  }
+
+  // Returns whether the picture is paused now.
+  function togglePause() {
+    if (video.paused) video.play()?.catch?.(() => {});
+    else video.pause();
+    return Boolean(video.paused);
+  }
+
+  // { pos, duration } in seconds from the start of the seekable range, and whether it is paused.
+  function position() {
+    const { start, end } = range();
+    return { pos: Math.max(0, video.currentTime - start), duration: Math.max(0, end - start), paused: Boolean(video.paused) };
+  }
+
+  return { play, stop, tracks, seekBy, togglePause, position, setQuality, audioLanguages, currentAudio, selectAudio, textLanguages, currentText, selectText };
 }

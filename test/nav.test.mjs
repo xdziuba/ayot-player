@@ -413,10 +413,10 @@ test('holding OK or Menu opens the options window with an idle timeout', () => {
 });
 
 test('options rows: previous channel, audio only with two tracks, favourite', () => {
-  assert.deepEqual(optionsRows(full()), ['previous', 'audio', 'favorite', 'sleep']);
-  assert.deepEqual(optionsRows(run(full(), { type: 'audioTracks', langs: ['pl'], current: 'pl' }).state), ['previous', 'favorite', 'sleep']);
+  assert.deepEqual(optionsRows(full()), ['previous', 'audio', 'favorite', 'sleep', 'startOver']);
+  assert.deepEqual(optionsRows(run(full(), { type: 'audioTracks', langs: ['pl'], current: 'pl' }).state), ['previous', 'favorite', 'sleep', 'startOver']);
   const fresh = run(initialState(), { type: 'loggedIn' }, chans('a'), { type: 'start', id: 'a' }).state;
-  assert.deepEqual(optionsRows(fresh), ['favorite', 'sleep']);
+  assert.deepEqual(optionsRows(fresh), ['favorite', 'sleep', 'startOver']);
 });
 
 test('options: OK on the previous channel switches back and closes', () => {
@@ -643,7 +643,7 @@ test('a new offer does not replace a running download', () => {
 
 test('subtitles: a row when the channel has any; left/right/OK step through them; a new channel forgets them', () => {
   const s = run(full(), { type: 'textTracks', langs: ['pl'], current: '' }).state;
-  assert.deepEqual(optionsRows(s), ['previous', 'audio', 'subtitles', 'favorite', 'sleep']);
+  assert.deepEqual(optionsRows(s), ['previous', 'audio', 'subtitles', 'favorite', 'sleep', 'startOver']);
   const opened = run(s, key('menu'), key('down'), key('down'));
   assert.equal(optionsRows(opened.state)[opened.state.menuIndex], 'subtitles');
   assert.deepEqual(run(opened.state, key('left')).effects.filter((e) => e.type === 'cycleText'), [{ type: 'cycleText', dir: -1 }]);
@@ -686,4 +686,50 @@ test('Przewodnik: from the rail with the filter from before it; keys go to the g
   assert.equal(played.state.currentId, 'a');
   assert.ok(played.effects.some((e) => e.type === 'play' && e.id === 'a'));
   assert.equal(run(full(), { type: 'gridPlay', id: 'a' }).state.currentId, 'b', 'ignored once the grid is closed');
+});
+
+test('the archive: started from the grid on another channel; OK pauses, left/right seek, Back returns live', () => {
+  const programme = { id: 'p9', title: 'Wydarzenia', start: 1000, end: 2000 };
+  const watching = run(initialState(), { type: 'loggedIn' }, chans('a', 'b'), { type: 'start', id: 'a' }, key('guide')).state;
+  let r = run(watching, { type: 'archiveStart', id: 'b', programme });
+  assert.equal(r.state.overlay, null);
+  assert.equal(r.state.currentId, 'b');
+  assert.deepEqual(r.state.archive, { channelId: 'b', id: 'p9', title: 'Wydarzenia', start: 1000, end: 2000 });
+  assert.deepEqual(r.effects.filter((e) => e.type === 'play'), [{ type: 'play', id: 'b' }]);
+  assert.ok(r.state.banner);
+  assert.ok(run(r.state, key('ok')).effects.some((e) => e.type === 'archivePause'));
+  assert.deepEqual(run(r.state, key('left')).effects.find((e) => e.type === 'archiveSeek'), { type: 'archiveSeek', seconds: -30 });
+  assert.deepEqual(run(r.state, key('right')).effects.find((e) => e.type === 'archiveSeek'), { type: 'archiveSeek', seconds: 30 });
+  const paused = run(r.state, { type: 'archivePaused', paused: true }, { type: 'timer', name: 'banner' }).state;
+  assert.equal(paused.banner, true, 'a paused archive keeps the banner');
+  const back = run(r.state, key('back'));
+  assert.equal(back.state.archive, null);
+  assert.equal(back.state.exitArmed, false, 'Back leaves the archive, not the app');
+  assert.deepEqual(back.effects.filter((e) => e.type === 'play'), [{ type: 'play', id: 'b' }]);
+  const ended = run(r.state, { type: 'archiveEnded' });
+  assert.equal(ended.state.archive, null);
+  assert.ok(ended.effects.some((e) => e.type === 'play' && e.id === 'b'));
+});
+
+test('the archive on the playing channel plays again from there; zapping away plays the next channel live', () => {
+  const programme = { id: 'p1', title: 'X', start: 1, end: 2 };
+  const watching = run(initialState(), { type: 'loggedIn' }, chans('a', 'b'), { type: 'start', id: 'a' }).state;
+  const r = run(watching, { type: 'archiveStart', id: 'a', programme });
+  assert.equal(r.state.archive.channelId, 'a');
+  assert.deepEqual(r.effects.filter((e) => e.type === 'play'), [{ type: 'play', id: 'a' }]);
+  const zapped = run(r.state, key('up'), { type: 'timer', name: 'zap' }).state;
+  assert.equal(zapped.archive, null);
+  assert.notEqual(zapped.currentId, 'a');
+});
+
+test('Od początku: the last options row while live; OK asks main.js to start the programme on air', () => {
+  const watching = run(initialState(), { type: 'loggedIn' }, chans('a'), { type: 'start', id: 'a' }).state;
+  const open = run(watching, key('menu')).state;
+  const rows = optionsRows(open);
+  assert.equal(rows[rows.length - 1], 'startOver');
+  const r = run({ ...open, menuIndex: rows.length - 1 }, key('ok'));
+  assert.deepEqual(r.effects.find((e) => e.type === 'startOver'), { type: 'startOver', id: 'a' });
+  assert.equal(r.state.overlay, null);
+  const archived = run(watching, { type: 'archiveStart', id: 'a', programme: { id: '1', start: 1, end: 2 } }).state;
+  assert.ok(!optionsRows(archived).includes('startOver'));
 });

@@ -28,6 +28,8 @@ export function showBanner(s, fx, details) {
 // Makes `id` the playing channel; the one playing before becomes the previous channel.
 export function setCurrent(s, id, fx) {
   if (id === null || id === s.currentId) return;
+  s.archive = null; // another channel plays live
+  s.archivePaused = false;
   s.previousId = s.currentId;
   s.currentId = id;
   s.audio = NO_AUDIO; // the new channel reports its own tracks

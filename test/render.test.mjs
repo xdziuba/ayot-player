@@ -179,3 +179,32 @@ test('the channel list says what Left and Right do; not while the rail is open',
   assert.match(draw(stateAfter(key('ok'))).panel.innerHTML, /<div class="p-hint">◄ Menu i przewodnik · ► Program kanału<\/div>/);
   assert.doesNotMatch(draw(stateAfter(key('ok'), key('left'))).panel.innerHTML, /p-hint/);
 });
+
+test('the banner of an archived programme: its air time, the position in it, pause and the keys', () => {
+  const s = stateAfter({ type: 'archiveStart', id: 'a', programme: { id: '9', title: '<Wydarzenia>', start: 0, end: 900000 } }, { type: 'archivePaused', paused: true });
+  const html = draw(s, { archiveClock: { pos: 125, duration: 900, paused: true } }).banner.innerHTML;
+  assert.match(html, /<span class="b-arch">Archiwum<\/span>/);
+  assert.match(html, /&lt;Wydarzenia&gt;/);
+  assert.match(html, /width:14%/);
+  assert.match(html, /⏸ Pauza · 2:05 \/ 15:00 · OK pauza/);
+  assert.doesNotMatch(draw(stateAfter()).banner.innerHTML, /Archiwum/);
+});
+
+test('the grid marks past programmes and those in the archive, and says what OK does', async () => {
+  const { openGrid, gridKey } = await import('../web/js/grid.js');
+  const t = Date.UTC(2026, 11, 18, 18, 0);
+  const epg = new Map([['a', [
+    { id: '1', title: 'Stare', short: '', description: '', start: t - 7200000, end: t - 3600000, catchup: true },
+    { id: '2', title: 'Bez', short: '', description: '', start: t - 3600000, end: t - 600000, catchup: false },
+    { id: '3', title: 'Teraz', short: '', description: '', start: t - 600000, end: t + 1800000, catchup: true },
+  ]]]);
+  const s = stateAfter(key('guide'));
+  const ctx = { channelIds: s.channelIds, epg, nowMs: t };
+  let grid = openGrid({ channelIds: s.channelIds, currentId: s.currentId, nowMs: t });
+  grid = gridKey(grid, 'left', ctx).grid;
+  grid = gridKey(grid, 'left', ctx).grid;
+  const html = draw(s, { grid, epg, nowMs: t }).grid.innerHTML;
+  assert.match(html, /class="g-cell is-cursor is-past"[^>]*>↺ Stare</);
+  assert.match(html, /class="g-cell is-past"[^>]*>Bez</);
+  assert.match(html, /OK: oglądaj z archiwum/);
+});

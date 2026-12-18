@@ -152,7 +152,11 @@ export function createApi({ fetch, store, apiBase, platform = 'Linux', timeoutMs
       return request('POST', `unmarkfavorite/${profileId}`, favoriteBody(channelId), { profileId, ignoreBody: true });
     },
     preAuth(channel) {
-      return request('GET', `${channel.preAuthTokenUri}?cid=${channel.drmId}&type=TIVI`);
+      return request('GET', `${channel.preAuthTokenUri}?cid=${channel.drmId}&type=${channel.preAuthType || 'TIVI'}`);
+    },
+    // Where an archived programme (productId 'cutv:<EPG id>') plays: { uri, drmInfo, position, ... }.
+    playback(productId, productType) {
+      return request('POST', 'playbackUrl', { productId, productType });
     },
     sessionToken: () => store.session,
     profileId: () => store.profileId,

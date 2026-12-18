@@ -2,7 +2,7 @@
 import { nowNext } from '../epg.js';
 import { railItems, FILTER_FAV } from '../filters.js';
 import { optionsRows, settingsRows } from '../nav/menus.js';
-import { bannerHtml } from './banner.js';
+import { bannerHtml, archiveBannerHtml } from './banner.js';
 import { panelHtml, EMPTY_FAVORITES } from './channelPanel.js';
 import { scheduleHtml } from './schedule.js';
 import { railHtml } from './rail.js';
@@ -23,7 +23,7 @@ function draw(node, visible, html) {
   if (visible) node.innerHTML = html();
 }
 
-export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null }) {
+export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleItems, about, grid = null, archiveClock = null }) {
   const watch = s.screen === 'watch';
   const favorites = new Set(s.favorites);
   const nameOf = (id) => (byId.get(id) ? byId.get(id).name : '');
@@ -32,6 +32,7 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
   const shownId = s.pendingId ?? s.currentId;
   const shown = byId.get(shownId);
   draw(els.banner, watch && s.banner && !s.overlay && Boolean(shown), () => {
+    if (s.archive && s.archive.channelId === shown.id) return archiveBannerHtml({ channel: shown, archive: s.archive, clock: archiveClock, nowMs });
     const { now, next } = nowNext(epg.get(shown.id), nowMs);
     return bannerHtml({ channel: shown, now, next, nowMs, withDescription: s.details, favorite: favorites.has(shown.id) });
   });

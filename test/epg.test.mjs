@@ -24,7 +24,7 @@ test('parseEpg converts seconds and minutes to ms, keys by string id and sorts b
   assert.deepEqual([...epg.keys()], ['173', '174']);
   const p = epg.get('173');
   assert.deepEqual(p.map((x) => x.title), ['Wiadomości', 'Pogoda', 'Film']);
-  assert.deepEqual(p[0], { id: '1', start: at(19, 30), end: at(20, 5), title: 'Wiadomości', short: 'serwis', description: 'opis' });
+  assert.deepEqual(p[0], { id: '1', start: at(19, 30), end: at(20, 5), title: 'Wiadomości', short: 'serwis', description: 'opis', catchup: false });
   assert.equal(p[2].short, '');
   assert.equal(p[2].description, '');
   assert.deepEqual(epg.get('174'), []);

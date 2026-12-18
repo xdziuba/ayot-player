@@ -2,6 +2,7 @@
 import { stepIn, idByNumber } from '../filters.js';
 import { timer, showBanner, commitZap, switchTo, openChannels, goPrevious, openGrid } from './common.js';
 import { openOptions } from './menus.js';
+import { onArchiveKey } from './archive.js';
 
 export const ZAP_DELAY_MS = 600;
 export const DIGITS_MS = 2000;
@@ -23,6 +24,7 @@ export function onWatchKey(s, key, fx) {
     s.digits = '';
     if (key === 'back') return;
   }
+  if (s.archive && onArchiveKey(s, key, fx)) return;
   switch (key) {
     case 'up':
     case 'down':
@@ -77,7 +79,7 @@ export function onWatchTimer(s, name, fx) {
       showBanner(s, fx, false);
       break;
     case 'banner':
-      if (s.pendingId === null) s.banner = false;
+      if (s.pendingId === null && !s.archivePaused) s.banner = false; // a paused archive keeps its position on screen
       break;
     case 'digits':
       if (s.digits) commitDigits(s, fx);

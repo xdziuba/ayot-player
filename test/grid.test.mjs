@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openGrid, gridKey, gridView, programmeAt, SLOT_MS, WINDOW_MS, GRID_ROWS } from '../web/js/grid.js';
+import { ARCHIVE_MS } from '../web/js/archive.js';
 
 const H = 60 * 60 * 1000;
 const T0 = Date.UTC(2026, 11, 18, 18, 0); // 18:00
@@ -22,7 +23,7 @@ test('opens on the playing channel at now, the window from the current half hour
   assert.equal(programmeAt(epg.get('b'), g.at).id, 'b1');
 });
 
-test('right and left step through programmes; left never goes before the one on air', () => {
+test('right and left step through programmes; left goes on into the past', () => {
   let g = openGrid({ channelIds, currentId: 'a', nowMs: NOW });
   g = press(g, 'right').grid;
   assert.equal(programmeAt(epg.get('a'), g.at).id, 'a2');
@@ -30,10 +31,34 @@ test('right and left step through programmes; left never goes before the one on 
   assert.equal(programmeAt(epg.get('a'), g.at).id, 'a4');
   assert.ok(g.from > T0 && g.at < g.from + WINDOW_MS, 'the window follows the cursor');
   assert.equal(press(g, 'right').grid.at, g.at, 'no programme after the last one');
-  g = press(g, 'left', 'left', 'left', 'left').grid;
+  g = press(g, 'left', 'left', 'left').grid;
   assert.equal(programmeAt(epg.get('a'), g.at).id, 'a1');
-  assert.equal(g.at, NOW);
-  assert.equal(g.from, T0);
+  assert.equal(g.at, T0 - 30 * 60000, 'at the start of the programme');
+  assert.equal(g.from, T0 - SLOT_MS, 'the window followed it into the past');
+  g = press(g, 'left').grid;
+  assert.equal(g.at, T0 - 30 * 60000 - 1, 'before any programme: just before the first one, in no programme');
+  assert.equal(programmeAt(epg.get('a'), g.at), null);
+});
+
+test("left stops at the archive's reach, seven days back", () => {
+  let g = openGrid({ channelIds, currentId: 'c', nowMs: NOW });
+  for (let i = 0; i < 7 * 48 + 5; i++) g = press(g, 'left').grid;
+  assert.equal(g.at, NOW - ARCHIVE_MS);
+  assert.ok(g.from <= g.at && g.from > NOW - ARCHIVE_MS - SLOT_MS);
+});
+
+test('OK on a past programme in the archive plays it from there; not one outside it', () => {
+  const past = { ...prog('p1', -120, 60), catchup: true };
+  const ep = new Map([['a', [past, { ...prog('p2', -60, 30), catchup: false }, prog('a1', -30, 60)]]]);
+  const c = { channelIds: ['a'], epg: ep, nowMs: NOW };
+  let g = openGrid({ channelIds: ['a'], currentId: 'a', nowMs: NOW });
+  g = gridKey(g, 'left', c).grid; // p2
+  assert.deepEqual(gridKey(g, 'ok', c), { grid: g, play: null, archive: null });
+  g = gridKey(g, 'left', c).grid; // p1
+  const r = gridKey(g, 'ok', c);
+  assert.equal(r.archive, past);
+  const v = gridView(g, c).rows[0].cells;
+  assert.deepEqual(v.map((x) => [x.programme.id, x.past, x.archive]), [['p1', true, true], ['p2', true, false], ['a1', false, false]]);
 });
 
 test('up and down keep the time; a channel without programmes still moves in half hours', () => {
