@@ -18,6 +18,8 @@ import { radioList } from '../nav/radio.js';
 
 const PANEL_VIEWS = new Set(['channels', 'schedule', 'rail']);
 const MENU_VIEWS = new Set(['settings', 'about', 'logout', 'profiles', 'update', 'sleep', 'radio']);
+// Settings open as a panel on the right, the station list on the left, questions in the middle.
+const DRAWER_VIEWS = new Set(['settings', 'about', 'profiles']);
 
 // Shows or hides `node`; its HTML is built only when it shows.
 function draw(node, visible, html) {
@@ -76,6 +78,8 @@ export function renderView(els, { state: s, byId, epg, nowMs, failure, scheduleI
   }));
   draw(els.grid, watch && s.overlay === 'grid' && Boolean(grid),
     () => gridHtml({ view: gridView(grid, { channelIds: s.channelIds, epg, nowMs }), byId, nowMs, loading: gridLoading }));
+  els.menu.classList.toggle('is-drawer', DRAWER_VIEWS.has(s.overlay));
+  els.menu.classList.toggle('is-list', s.overlay === 'radio');
   draw(els.menu, watch && MENU_VIEWS.has(s.overlay), () => menuHtml(s, about, nameOf));
   draw(els.digits, watch && Boolean(s.digits), () => digitsHtml(s.digits));
 }

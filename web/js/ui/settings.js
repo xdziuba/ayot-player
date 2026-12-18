@@ -1,4 +1,5 @@
 import { esc } from './dom.js';
+import { icon } from './icons.js';
 
 export const QUALITY_LABELS = { auto: 'Automatyczna', max: 'Najwyższa', saver: 'Oszczędna' };
 export const KID_LOCK_TEXT = 'Zmiana profilu: wyloguj się i zaloguj ponownie';
@@ -12,7 +13,8 @@ const LABELS = {
   updates: 'Sprawdź aktualizacje',
   logout: 'Wyloguj',
 };
-// Rows whose value changes with ←/→.
+const ICONS = { profile: 'profile', quality: 'quality', start: 'tv', homeOnly: 'home', autostart: 'power', about: 'info', updates: 'updates', logout: 'logout' };
+// Rows whose value changes with Left/Right; the others open something.
 const CHOICES = new Set(['quality', 'start', 'homeOnly', 'autostart']);
 
 // The value shown beside each row. nameOf(id) gives a channel's name ('' when it is not on the list).
@@ -27,15 +29,15 @@ export function settingValues(s, nameOf) {
     start,
     homeOnly: s.hideHomeOnly ? 'Ukryj' : 'Pokazuj',
     autostart: s.autostart.on ? 'Tak' : 'Nie',
-    about: '›',
-    updates: '›',
-    logout: '›',
   };
 }
 
 export function settingsHtml({ rows, index, values }) {
   return '<div class="m-title">Ustawienia</div>' + rows.map((row, i) => {
-    const cls = ['m-row', CHOICES.has(row) ? 'is-choice' : '', i === index ? 'is-cursor' : ''].filter(Boolean).join(' ');
-    return `<div class="${cls}"><span class="m-label">${LABELS[row]}</span><span class="m-value">${esc(values[row])}</span></div>`;
+    const cursor = i === index;
+    let value = icon('right');
+    if (CHOICES.has(row)) value = cursor ? `${icon('left')}${esc(values[row])}${icon('right')}` : esc(values[row]);
+    else if (values[row]) value = esc(values[row]);
+    return `<div class="m-row${cursor ? ' is-cursor' : ''}">${icon(ICONS[row])}<span class="m-label">${LABELS[row]}</span><span class="m-value">${value}</span></div>`;
   }).join('');
 }

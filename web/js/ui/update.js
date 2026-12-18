@@ -1,4 +1,5 @@
 import { esc } from './dom.js';
+import { icon } from './icons.js';
 import { NOTES_LINES, UPDATE_BUTTONS, noteLines } from '../nav/update.js';
 
 export const UPDATE_FAILED = 'Nie udało się pobrać aktualizacji';
@@ -14,7 +15,7 @@ export function updateHtml(u) {
   }
   const lines = noteLines(u.notes);
   const shown = lines.slice(u.scroll, u.scroll + NOTES_LINES).map((line) => `<div class="u-line">${esc(line) || '&nbsp;'}</div>`).join('');
-  const more = u.scroll + NOTES_LINES < lines.length ? '<div class="u-more">▼ więcej</div>' : '';
+  const more = u.scroll + NOTES_LINES < lines.length ? `<div class="u-more">${icon('down')}więcej</div>` : '';
   const buttons = UPDATE_BUTTONS.map((b, i) => `<span class="u-button${i === u.button ? ' is-cursor' : ''}">${BUTTON_LABELS[b]}</span>`).join('');
   return `${head}<div class="u-notes">${shown}</div>${more}<div class="u-buttons">${buttons}</div>`;
 }

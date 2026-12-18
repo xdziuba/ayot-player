@@ -111,7 +111,7 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .s-empty { padding: 0 12px; color: var(--text-2); }
 
 /* Right: options and settings; the middle: questions and notices; the left: the station list */
-.options, .menu.is-drawer { position: fixed; top: 0; right: 0; bottom: 0; left: auto; transform: none; box-sizing: border-box; width: 340px; padding: 22px 14px; background: var(--panel-solid); border-left: 1px solid var(--line); border-radius: 0; }
+.options, .menu.is-drawer { position: fixed; top: 0; right: 0; bottom: 0; left: auto; transform: none; box-sizing: border-box; width: 360px; padding: 22px 14px; background: var(--panel-solid); border-left: 1px solid var(--line); border-radius: 0; }
 .menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 560px; padding: 22px 14px; background: var(--panel-solid); border-radius: var(--radius-box); }
 .menu.is-list { left: 0; top: 0; bottom: 0; transform: none; width: 400px; border-radius: 0; border-right: 1px solid var(--line); background: var(--panel); }
 .m-title { padding: 0 16px 12px; font-size: 18px; font-weight: 700; }
@@ -183,8 +183,8 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .ra-name { margin-top: 18px; font-size: 28px; font-weight: 700; }
 .ra-group { margin-top: 6px; font-size: 16px; color: var(--text-2); }
 .ra-hint { margin-top: 28px; }
-.m-playing { color: var(--accent); }
-.m-row.is-cursor .m-playing { color: var(--on-accent); }
+.m-row > .m-playing { margin-left: auto; color: var(--accent); }
+.m-row.is-cursor > .m-playing { color: var(--on-accent); }
 
 /* Login */
 .login-screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0d0e11; }
@@ -205,3 +205,5 @@ video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000
 .login-hint { margin: 10px 0 0; font-size: 13px; color: var(--text-2); }
 .login-phone-status { min-height: 1.4em; margin: 8px 0 0; color: var(--accent); }
 .login-or { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--accent); }
+.m-title .i { color: var(--accent); vertical-align: -0.15em; }
+.g-sel .kh { margin-left: 8px; font-weight: 400; }

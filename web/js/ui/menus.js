@@ -1,6 +1,7 @@
 import { esc } from './dom.js';
+import { icon, keyHint } from './icons.js';
 
-export const LOGOUT_QUESTION = 'Wylogować? OK — tak, Wstecz — nie';
+export const LOGOUT_QUESTION = 'Wylogować się z aplikacji na tym urządzeniu?';
 
 // lines: [label, value] pairs from diagnostics.aboutLines, or null while they load.
 export function aboutHtml(lines) {
@@ -12,11 +13,11 @@ export function aboutHtml(lines) {
 export const SLEEP_WARNING = 'Aplikacja zamknie się za minutę. Naciśnij dowolny przycisk, aby oglądać dalej.';
 
 export function sleepHtml() {
-  return `<div class="m-title">Wyłącznik czasowy</div><div class="m-text">${esc(SLEEP_WARNING)}</div>`;
+  return `<div class="m-title">${icon('timer')} Wyłącznik czasowy</div><div class="m-text">${esc(SLEEP_WARNING)}</div>`;
 }
 
 export function logoutHtml() {
-  return `<div class="m-title">Wyloguj</div><div class="m-text">${esc(LOGOUT_QUESTION)}</div>`;
+  return `<div class="m-title">${icon('logout')} Wyloguj</div><div class="m-text">${esc(LOGOUT_QUESTION)}</div><div class="m-keys">${keyHint(['ok'], 'Tak')}${keyHint(['back'], 'Nie')}</div>`;
 }
 
 // Tiles in the order given: the first letter of the name, the name, "dziecięcy" for a kid profile.

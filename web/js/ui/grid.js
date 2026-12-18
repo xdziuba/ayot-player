@@ -1,4 +1,5 @@
 import { esc, logo } from './dom.js';
+import { icon, keyHint } from './icons.js';
 import { formatTime } from '../epg.js';
 import { inArchive } from '../archive.js';
 
@@ -6,8 +7,8 @@ const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'pi�
 
 // What OK does on the chosen programme.
 function hint(p, nowMs) {
-  if (p.start <= nowMs && nowMs < p.end) return '<span class="g-hint">OK: oglądaj</span>';
-  if (p.end <= nowMs && inArchive(p, nowMs)) return '<span class="g-hint">OK: oglądaj z archiwum</span>';
+  if (p.start <= nowMs && nowMs < p.end) return keyHint(['ok'], 'oglądaj');
+  if (p.end <= nowMs && inArchive(p, nowMs)) return keyHint(['ok'], 'oglądaj z archiwum');
   if (p.end <= nowMs) return '<span class="g-hint">Brak w archiwum</span>';
   return '';
 }
@@ -18,7 +19,7 @@ export function gridHtml({ view, byId, nowMs, loading = false }) {
   const day = new Date(view.slots[0]);
   const today = new Date(nowMs).toDateString() === day.toDateString();
   const date = today ? 'dziś' : `${DAYS[day.getDay()]} ${day.getDate()}.${String(day.getMonth() + 1).padStart(2, '0')}`;
-  const head = `<div class="g-head"><span class="g-day">Przewodnik · ${date}</span><span class="g-keys">1–7: dni wstecz · 0: teraz</span><span class="g-clock">${formatTime(nowMs)}</span></div>`;
+  const head = `<div class="g-head"><span class="g-day">Przewodnik · ${date}</span><span class="g-keys">${keyHint(['left', 'right'], 'czas')}<span class="kh"><span class="key">1–7</span><span>dni wstecz</span></span><span class="kh"><span class="key">0</span><span>teraz</span></span></span><span class="g-clock">${formatTime(nowMs)}</span></div>`;
   const ruler = `<div class="g-ruler"><span class="g-names"></span><span class="g-track">${view.slots
     .map((t, k) => `<span class="g-slot" style="left:${pct(k / 4)}">${formatTime(t)}</span>`).join('')}</span></div>`;
   const nowLine = view.now === null ? '' : `<i class="g-now" style="left:${pct(view.now)}"></i>`;
@@ -27,7 +28,7 @@ export function gridHtml({ view, byId, nowMs, loading = false }) {
     const name = c ? `<span class="g-lcn">${c.lcn}</span>${logo(c)}<span class="g-name">${esc(c.name)}</span>` : '';
     const cells = r.empty
       ? `<span class="g-cell g-none${r.cursor ? ' is-cursor' : ''}" style="left:0;width:100%">${loading ? 'Wczytywanie programu…' : 'Brak informacji o programie'}</span>`
-      : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}${x.past ? ' is-past' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${x.archive ? '↺ ' : ''}${esc(x.programme.title)}</span>`).join('');
+      : r.cells.map((x) => `<span class="g-cell${x.cursor ? ' is-cursor' : ''}${x.live ? ' is-live' : ''}${x.past ? ' is-past' : ''}" style="left:${pct(x.left)};width:${pct(x.width)}">${x.archive ? icon('archive') : ''}${esc(x.programme.title)}</span>`).join('');
     return `<div class="g-row${r.cursor ? ' is-row' : ''}"><span class="g-names">${name}</span><span class="g-track">${cells}${nowLine}</span></div>`;
   }).join('');
   const p = view.selected;

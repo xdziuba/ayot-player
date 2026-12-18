@@ -20,7 +20,7 @@ test('key chips: OK in letters, arrows and Back as icons, then the label', () =>
 
 // The UI draws icons, not emoji or text arrows (they render in another font, at another size).
 const FORBIDDEN = /[★⌂▶⏸↺♪◄►▲▼‹›]/;
-test('the views and the stylesheet carry no emoji or text arrows', { todo: 'until every view uses icons' }, () => {
+test('the views and the stylesheet carry no emoji or text arrows', () => {
   const files = readdirSync(new URL('../web/js/ui/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `web/js/ui/${f}`).concat('web/css/app.css');
   for (const f of files) {
     const code = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');

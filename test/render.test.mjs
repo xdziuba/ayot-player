@@ -81,10 +81,10 @@ test('the options window lists the previous channel, the audio track and the fav
   const s = stateAfter(key('up'), { type: 'timer', name: 'zap' }, { type: 'audioTracks', langs: ['pl', 'en'], current: 'en' }, key('okLong'));
   const els = draw(s);
   assert.deepEqual(shown(els), ['options']);
-  assert.match(els.options.innerHTML, /Poprzedni kanał: Alfa/);
-  assert.match(els.options.innerHTML, /Dźwięk: angielski/);
-  assert.match(els.options.innerHTML, /Dodaj do ulubionych/);
-  assert.match(optionsHtml({ rows: ['favorite'], index: 0, previousName: '', audio: '', favorite: true }), /Usuń z ulubionych/);
+  assert.match(els.options.innerHTML, /i-back[^]*?<span class="m-label">Poprzedni kanał<\/span><span class="m-value">Alfa<\/span>/);
+  assert.match(els.options.innerHTML, /i-audio[^]*?Dźwięk<\/span><span class="m-value">angielski</);
+  assert.match(els.options.innerHTML, /i-star"[^]*?Dodaj do ulubionych/);
+  assert.match(optionsHtml({ rows: ['favorite'], index: 0, previousName: '', audio: '', favorite: true }), /i-starFill[^]*Usuń z ulubionych/);
 });
 
 test('the settings show every row with its value; a kid profile says how to change it', () => {
@@ -96,6 +96,12 @@ test('the settings show every row with its value; a kid profile says how to chan
     'Kanały tylko w sieci operatora', 'Pokazuj', 'Informacje', 'Wyloguj']) assert.ok(els.menu.innerHTML.includes(text), text);
   assert.ok(!els.menu.innerHTML.includes('Uruchamiaj po włączeniu'));
   assert.ok(draw({ ...s, profileId: '7' }).menu.innerHTML.includes(KID_LOCK_TEXT));
+  assert.ok(els.menu.classes.has('is-drawer'), 'settings open on the right');
+  // The chosen row with a value to change shows the arrows; a row that opens something a chevron.
+  const html = settingsHtml({ rows: ['quality', 'start', 'about'], index: 0, values: { quality: 'Najwyższa', start: 'Ostatni oglądany' } });
+  assert.match(html, /is-cursor"><svg class="i i-quality"[^]*?<span class="m-value"><svg class="i i-left"[^]*?<\/svg>Najwyższa<svg class="i i-right"/);
+  assert.match(html, /i-tv[^]*?<span class="m-value">Ostatni oglądany<\/span>/);
+  assert.match(html, /i-info[^]*?<span class="m-value"><svg class="i i-right"/);
   assert.equal(KID_LOCK_TEXT, 'Zmiana profilu: wyloguj się i zaloguj ponownie');
 });
 
@@ -117,15 +123,18 @@ test('the menu element also shows Informacje, the logout question and the profil
   const s = stateAfter(...toSettings);
   assert.match(draw({ ...s, overlay: 'about' }).menu.innerHTML, /Ładowanie…/);
   assert.match(draw({ ...s, overlay: 'about' }, { about: [['Android', '10']] }).menu.innerHTML, /Android[\s\S]*10/);
-  assert.ok(draw({ ...s, overlay: 'logout' }).menu.innerHTML.includes(LOGOUT_QUESTION));
+  const logout = draw({ ...s, overlay: 'logout' }).menu;
+  assert.ok(logout.innerHTML.includes(LOGOUT_QUESTION));
+  assert.ok(!logout.classes.has('is-drawer') && !logout.classes.has('is-list'), 'a question in the middle');
+  assert.ok(draw({ ...s, overlay: 'about' }).menu.classes.has('is-drawer'));
   const picker = draw({ ...s, overlay: 'profiles', profiles: [{ id: '5', name: 'Jan' }, { id: '7', name: 'Ola', isKid: true }] });
   assert.match(picker.menu.innerHTML, /Wybierz profil/);
 });
 
 test('aboutHtml, logoutHtml and profilesHtml', () => {
   assert.match(aboutHtml([['Ostatni błąd', '<b>']]), /&lt;b&gt;/);
-  assert.equal(LOGOUT_QUESTION, 'Wylogować? OK — tak, Wstecz — nie');
-  assert.ok(logoutHtml().includes(LOGOUT_QUESTION));
+  assert.equal(LOGOUT_QUESTION, 'Wylogować się z aplikacji na tym urządzeniu?');
+  assert.match(logoutHtml(), /OK<\/span><span>Tak<\/span>[^]*i-back[^]*<span>Nie<\/span>/);
   const html = profilesHtml({ profiles: [{ id: '5', name: 'jan', isKid: false }, { id: '7', name: 'Ola', isKid: true }], index: 1, currentId: '5' });
   assert.match(html, /<div class="t-letter">J<\/div>/);
   assert.match(html, /class="tile is-current"/);
@@ -216,9 +225,9 @@ test('the grid marks past programmes and those in the archive, and says what OK 
   grid = gridKey(grid, 'left', ctx).grid;
   grid = gridKey(grid, 'left', ctx).grid;
   const html = draw(s, { grid, epg, nowMs: t }).grid.innerHTML;
-  assert.match(html, /class="g-cell is-cursor is-past"[^>]*>↺ Stare</);
+  assert.match(html, /class="g-cell is-cursor is-past"[^>]*><svg class="i i-archive"[^]*?<\/svg>Stare</);
   assert.match(html, /class="g-cell is-past"[^>]*>Bez</);
-  assert.match(html, /OK: oglądaj z archiwum/);
+  assert.match(html, /OK<\/span><span>oglądaj z archiwum<\/span>/);
 });
 
 test('radio: the station list with group names, the playing mark, and the station screen instead of the banner', () => {
@@ -226,7 +235,8 @@ test('radio: the station list with group names, the playing mark, and the statio
   const s = stateAfter({ type: 'radioStations', stations });
   const list = draw({ ...s, overlay: 'radio', radioIndex: 2, radio: 's1' }).menu.innerHTML;
   assert.equal(list.split('m-group').length - 1, 2);
-  assert.match(list, /RMF &lt;FM&gt;<\/span><span class="m-value">♪/);
+  assert.match(list, /RMF &lt;FM&gt;<\/span><svg class="i i-audio m-playing"/);
+  assert.ok(draw({ ...s, overlay: 'radio' }).menu.classes.has('is-list'), 'the station list on the left');
   assert.match(list, /class="m-row is-cursor"><span class="m-label">Łódź/);
   assert.match(draw({ ...s, overlay: 'radio', radioStations: null }).menu.innerHTML, /Wczytywanie stacji/);
   const radioById = new Map([['s1', { id: 's1', title: 'RMF FM', group: 'Główne', logo: 'https://img/1.png' }]]);
