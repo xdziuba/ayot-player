@@ -39,15 +39,15 @@ test('hiding channels limited to the operator network removes them from every li
 
 test('railItems: all, favourites, categories with a visible channel by position, settings', () => {
   assert.deepEqual(railItems(catalog, { hideHomeOnly: false }), [
+    { key: 'guide', label: 'Przewodnik' },
     { key: 'all', label: 'Wszystkie' },
     { key: 'fav', label: 'Ulubione' },
     { key: 'cat:2', label: 'Informacje' },
     { key: 'cat:13', label: 'Sport' },
     { key: 'cat:15', label: 'Dla dzieci' },
-    { key: 'guide', label: 'Przewodnik' },
     { key: RAIL_SETTINGS, label: 'Ustawienia' },
   ]);
-  assert.deepEqual(railItems(catalog, { hideHomeOnly: true }).map((i) => i.key), ['all', 'fav', 'cat:2', 'cat:13', 'guide', 'settings']);
+  assert.deepEqual(railItems(catalog, { hideHomeOnly: true }).map((i) => i.key), ['guide', 'all', 'fav', 'cat:2', 'cat:13', 'settings']);
 });
 
 test('stepIn wraps inside the list and steps from an outside channel to the nearest by number', () => {

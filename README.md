@@ -44,7 +44,7 @@ Na ekranie logowania jest kod QR. Zeskanuj go telefonem podłączonym do tej sam
 | OK | lista kanałów; na liście: przełącz na kanał |
 | przytrzymanie OK na liście | dodaj do ulubionych / usuń z ulubionych |
 | ► na liście | program wybranego kanału |
-| ◄ na liście | kategorie, ulubione, Przewodnik i Ustawienia |
+| ◄ na liście | menu: Przewodnik, kategorie, ulubione i Ustawienia |
 | ◄ / ► albo INFO | co leci teraz i co dalej |
 | cyfry | numer kanału (OK przełącza od razu) |
 | MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione, wyłącznik czasowy |

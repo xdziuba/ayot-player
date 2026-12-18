@@ -174,3 +174,8 @@ test('the grid draws the channels, the programmes, the cursor and the chosen pro
   assert.match(els.grid.innerHTML, /<div class="g-desc">Dziś &amp; jutro<\/div>/);
   assert.equal(draw(stateAfter(), { grid, epg, nowMs: t }).grid.hidden, true);
 });
+
+test('the channel list says what Left and Right do; not while the rail is open', () => {
+  assert.match(draw(stateAfter(key('ok'))).panel.innerHTML, /<div class="p-hint">◄ Menu i przewodnik · ► Program kanału<\/div>/);
+  assert.doesNotMatch(draw(stateAfter(key('ok'), key('left'))).panel.innerHTML, /p-hint/);
+});

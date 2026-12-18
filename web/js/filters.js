@@ -41,10 +41,10 @@ export function railItems(catalog, { hideHomeOnly }) {
   }
   const sorted = [...cats.values()].sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name));
   return [
+    { key: RAIL_GUIDE, label: 'Przewodnik' },
     { key: FILTER_ALL, label: 'Wszystkie' },
     { key: FILTER_FAV, label: 'Ulubione' },
     ...sorted.map((k) => ({ key: `cat:${k.id}`, label: k.name })),
-    { key: RAIL_GUIDE, label: 'Przewodnik' },
     { key: RAIL_SETTINGS, label: 'Ustawienia' },
   ];
 }

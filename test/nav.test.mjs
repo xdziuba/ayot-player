@@ -304,7 +304,7 @@ const categorized = () => run(initialState(), { type: 'loggedIn' },
 test('left in the channel list opens the rail on the filter in effect', () => {
   const r = run(categorized(), key('ok'), key('left'));
   assert.equal(r.state.overlay, 'rail');
-  assert.equal(r.state.railIndex, 0);
+  assert.equal(r.state.railIndex, 1, 'on Wszystkie, below Przewodnik');
 });
 
 test('moving on the rail previews the filter without saving it', () => {
@@ -391,7 +391,7 @@ test('holding OK with no highlighted channel does nothing', () => {
 test('the rail opens on the committed filter when it is not Wszystkie', () => {
   const committed = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('right')).state;
   assert.equal(committed.filter, 'cat:13');
-  assert.equal(run(committed, key('left')).state.railIndex, 3);
+  assert.equal(run(committed, key('left')).state.railIndex, 4);
 });
 
 // full(): two profiles (Jan, Dzieci), playing b after a zap from a (previous a), b has two audio tracks.
@@ -674,7 +674,7 @@ test('sleep timer: cycles from the options window, warns a minute before, any ke
 });
 
 test('Przewodnik: from the rail with the filter from before it; keys go to the grid, Back closes, gridPlay switches', () => {
-  const r = run(categorized(), key('ok'), key('left'), key('down'), key('down'), key('down'), key('down'), key('ok'));
+  const r = run(categorized(), key('ok'), key('left'), key('up'), key('ok'));
   assert.equal(r.state.overlay, 'grid');
   assert.equal(r.state.filter, 'all');
   assert.ok(r.effects.some((e) => e.type === 'openGrid'));
