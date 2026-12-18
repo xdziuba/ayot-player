@@ -384,7 +384,8 @@ async function playChannel(id, attempt = 0) {
         return;
       }
       source = archiveSource(channel, playback);
-      if (archiveResume && archiveResume.id === archive.id) startTime = archiveResume.pos;
+      // From the start (a programme still on air streams as live, which would start at its live edge) or where it stopped.
+      startTime = archiveResume && archiveResume.id === archive.id ? archiveResume.pos : 0;
     }
     started = await player.play(source, { audio: prefs.audio[channel.id] || '', subtitles: prefs.subtitles, startTime });
   } catch (err) {

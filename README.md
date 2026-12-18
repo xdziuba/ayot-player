@@ -10,6 +10,8 @@ Telewizja na żywo z programem, obsługiwana zwykłym pilotem. Do oglądania pot
 
 - Kanały na żywo z Twojego pakietu, z kategoriami i listą ulubionych.
 - Program telewizyjny: co leci teraz i co dalej, z opisem, program kanału na cały dzień i przewodnik po wszystkich kanałach naraz.
+- Archiwum: audycje do 7 dni wstecz z Przewodnika i oglądanie trwającej audycji od początku, z pauzą i przewijaniem (na kanałach, które dostawca udostępnia w archiwum).
+- Radio: kilkaset stacji, pogrupowanych tak jak u dostawcy.
 - Przełączanie kanałów strzałkami, numerem z pilota i przyciskiem „poprzedni kanał”.
 - Wybór ścieżki dźwiękowej i napisów, jeśli kanał je ma.
 - Jakość obrazu: automatyczna, najwyższa albo oszczędna.
@@ -44,11 +46,13 @@ Na ekranie logowania jest kod QR. Zeskanuj go telefonem podłączonym do tej sam
 | OK | lista kanałów; na liście: przełącz na kanał |
 | przytrzymanie OK na liście | dodaj do ulubionych / usuń z ulubionych |
 | ► na liście | program wybranego kanału |
-| ◄ na liście | menu: Przewodnik, kategorie, ulubione i Ustawienia |
+| ◄ na liście | menu: Przewodnik, Radio, kategorie, ulubione i Ustawienia |
 | ◄ / ► albo INFO | co leci teraz i co dalej |
 | cyfry | numer kanału (OK przełącza od razu) |
-| MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione, wyłącznik czasowy |
-| GUIDE | przewodnik: program wszystkich kanałów (OK na audycji, która leci, przełącza kanał) |
+| MENU albo przytrzymanie OK | opcje: poprzedni kanał, dźwięk, napisy, ulubione, wyłącznik czasowy, oglądanie od początku |
+| GUIDE | przewodnik: program wszystkich kanałów (OK na audycji, która leci, przełącza kanał; na minionej oznaczonej ↺ — odtwarza ją z archiwum) |
+| w archiwum: OK / ◄ ► / Wstecz | pauza / przewijanie o 30 s / powrót na żywo |
+| w radiu: ▲ ▼ / OK / Wstecz | zmiana stacji / lista stacji / powrót do telewizji |
 | Wstecz dwa razy | wyjście z aplikacji |
 
 ## Aktualizacje
