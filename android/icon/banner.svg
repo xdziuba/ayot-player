@@ -1,19 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFC233"/>
-      <stop offset="1" stop-color="#FF6A13"/>
-    </linearGradient>
-  </defs>
-  <rect width="320" height="180" fill="url(#g)"/>
-  <g transform="translate(18 37) scale(1.0)">
-    <g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="8" y="22" width="78" height="56" rx="10"/>
-      <path d="M33 91h28"/>
-      <path d="M33 10l14 12 14-12"/>
-    </g>
-    <path d="M38 37.5v25a2.5 2.5 0 0 0 3.8 2.1l19.5-12.5a2.5 2.5 0 0 0 0-4.2L41.8 35.4a2.5 2.5 0 0 0-3.8 2.1z" fill="#FFFFFF"/>
+  <rect width="320" height="180" fill="#15161A"/>
+  <!-- the glyph is drawn in a 100-unit box: an amber screen with a play button, and its stand -->
+  <g transform="translate(30 37) scale(0.88)">
+    <rect x="8" y="18" width="84" height="58" rx="13" fill="#FFB020"/>
+    <path d="M42 35 L63 47 L42 59 Z" fill="#15161A" stroke="#15161A" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="34" y="83" width="32" height="6" rx="3" fill="#FFB020"/>
   </g>
-  <text x="124" y="84" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="36" fill="#FFFFFF">Ayot</text>
-  <text x="124" y="122" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="400" font-size="32" fill="#FFFFFF" fill-opacity="0.92">Player</text>
+  <text x="136" y="86" font-family="Roboto, Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="42" fill="#F1F2F4">Ayot</text>
+  <text x="136" y="122" font-family="Roboto, Noto Sans, DejaVu Sans, sans-serif" font-weight="400" font-size="30" fill="#A7ADB8">Player</text>
 </svg>

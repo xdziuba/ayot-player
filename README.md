@@ -1,10 +1,22 @@
-<p align="center"><img src="android/icon/legacy.svg" width="112" alt=""></p>
+<p align="center"><img src="docs/images/banner.png" width="640" alt="Ayot Player"></p>
 
 # Ayot Player
 
 Nieoficjalny odtwarzacz TOYA GO dla Android TV, niezwiązany z dostawcą usługi.
 
 Telewizja na żywo z programem, obsługiwana zwykłym pilotem. Do oglądania potrzebne jest własne konto u dostawcy z wykupionym pakietem telewizji: aplikacja pokazuje tylko kanały z Twojego pakietu.
+
+## Jak wygląda
+
+<p align="center"><img src="docs/images/kanaly.jpg" width="860" alt="Lista kanałów z paskiem menu"></p>
+
+<table>
+<tr><td width="50%"><img src="docs/images/przewodnik.jpg" alt="Przewodnik po wszystkich kanałach"><br><sub>Przewodnik po wszystkich kanałach</sub></td><td width="50%"><img src="docs/images/program-dnia.jpg" alt="Program kanału na cały dzień"><br><sub>Program kanału na cały dzień</sub></td></tr>
+<tr><td width="50%"><img src="docs/images/menu.jpg" alt="Menu: przewodnik, radio, ulubione i kategorie"><br><sub>Menu: przewodnik, radio, ulubione i kategorie</sub></td><td width="50%"><img src="docs/images/opcje.jpg" alt="Opcje (przycisk MENU)"><br><sub>Opcje (przycisk MENU)</sub></td></tr>
+<tr><td width="50%"><img src="docs/images/archiwum.jpg" alt="Audycja z archiwum"><br><sub>Audycja z archiwum</sub></td><td width="50%"><img src="docs/images/radio.jpg" alt="Radio z listą ulubionych stacji"><br><sub>Radio z listą ulubionych stacji</sub></td></tr>
+</table>
+
+<sub>Zrzuty ekranu z przykładowymi kanałami i audycjami.</sub>
 
 ## Co potrafi
 

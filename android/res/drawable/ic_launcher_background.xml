@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same gradient as android/icon/background.svg. -->
+<!-- The graphite of android/icon/legacy.svg and banner.svg. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#FFFFC233" android:endColor="#FFFF6A13" />
+    <solid android:color="#FF15161A" />
 </shape>
