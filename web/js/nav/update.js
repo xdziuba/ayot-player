@@ -54,7 +54,8 @@ export function onUpdateKey(s, key, fx) {
   }
 }
 
-// Progress (0–100) of the download; 'error' or 'cancelled' (the viewer declined the system installer) ends it.
+// Progress (0–100) of the download; 'error' ends it, 'cancelled' (the system installer closed without installing)
+// offers Zainstaluj again.
 export function onUpdateProgress(s, percent) {
   if (s.update && s.update.phase === 'download') s.update = { ...s.update, percent: Math.max(0, Math.min(100, Math.round(percent))) };
 }
@@ -62,7 +63,7 @@ export function onUpdateProgress(s, percent) {
 export function onUpdateResult(s, result) {
   if (!s.update) return;
   if (result === 'error') s.update = { ...s.update, phase: 'error' };
-  else if (result === 'cancelled') closeUpdate(s);
+  else if (result === 'cancelled' && s.update.phase === 'download') s.update = { ...s.update, phase: 'offer', button: 0 };
 }
 
 function closeUpdate(s) {

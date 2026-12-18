@@ -135,6 +135,12 @@ public class MainActivity extends Activity {
         super.onResume();
         setForeground(true);
         resumed = true;
+        if (confirming) {
+            // Back from the installer without an answer: some TV installers close themselves after the
+            // "allow from this source" screen. The page offers Zainstaluj again (a new session).
+            confirming = false;
+            callJs("tv.onUpdateResult && tv.onUpdateResult('cancelled')");
+        }
         if (pendingConfirm != null) {
             showUpdateConfirm();
         }
@@ -227,6 +233,7 @@ public class MainActivity extends Activity {
     private String updateToken; // a random secret in our PendingIntent: other apps cannot fake the installer's answer
     private UpdateStatusReceiver updateReceiver;
     private Intent pendingConfirm; // the installer's confirmation, held while the app is not in front
+    private boolean confirming; // the confirmation was shown and has not answered yet
 
     /** For TvShell, on the UI thread: downloads the update in the background, then hands it to the system installer. */
     void installUpdate(String url, long size) {
@@ -329,6 +336,7 @@ public class MainActivity extends Activity {
         pendingConfirm = null;
         try {
             startActivity(confirm);
+            confirming = true;
         } catch (RuntimeException e) {
             onUpdateEnded("error"); // a box without a usable installer screen
         }
@@ -337,6 +345,7 @@ public class MainActivity extends Activity {
     /** UI thread only; result null only ends the download, 'error' or 'cancelled' also tells the page. */
     void onUpdateEnded(String result) {
         downloading = false;
+        confirming = false;
         if (result != null) {
             callJs("tv.onUpdateResult && tv.onUpdateResult('" + result + "')");
         }

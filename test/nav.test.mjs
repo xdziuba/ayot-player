@@ -629,7 +629,10 @@ test('notes scroll within their length; Zainstaluj starts the download and shows
   s = run(s, { type: 'updateResult', result: 'error' }).state;
   assert.equal(s.update.phase, 'error');
   assert.equal(run(s, key('ok')).state.overlay, null);
-  assert.equal(run(r.state, { type: 'updateResult', result: 'cancelled' }).state.overlay, null);
+  const again = run(r.state, { type: 'updateResult', result: 'cancelled' }).state;
+  assert.equal(again.overlay, 'update', 'the installer closed without installing: offer it again');
+  assert.equal(again.update.phase, 'offer');
+  assert.ok(run(again, key('ok')).effects.some((e) => e.type === 'installUpdate'));
 });
 
 test('a new offer does not replace a running download', () => {
